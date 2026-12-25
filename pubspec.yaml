@@ -1,7 +1,7 @@
 name: "neptunes_pride_agent_mobile"
 description: An app that combines Neptune's pride with the Neptune's Pride agent extension for mobile devices.
 publish_to: 'none'
-version: 1.0.0
+version: 1.1.0
 
 environment:
   sdk: '>=3.0.2 <4.0.0'
@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.3.0
   http: ^1.1.0
   shared_preferences: ^2.1.2
   webview_flutter: ^4.2.2
@@ -19,9 +20,15 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  webview_flutter_platform_interface: ^2.14.0
 
 flutter:
   uses-material-design: true
   assets:
     - lib/npam_inject.js
+    - lib/page_width.js
+    - lib/shop_block.js
     - Logo/Logo-192x192.png
+    - icons/combat/
+    - icons/ruler/
+    - icons/time_machine/

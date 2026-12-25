@@ -16,10 +16,12 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Editor settings are personal; launch configurations are shared
+.vscode/*
+!.vscode/launch.json
+
+# Local reference copy of the Agent's intel.js
+/javascript.js
 
 # Flutter/Dart/Pub related
 **/doc/api/
