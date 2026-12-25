@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'action_info.dart';
 import 'preferences.dart';
 import 'quick_action.dart';
 
@@ -12,21 +13,22 @@ class ActionCatalog extends ChangeNotifier {
   /// The most buttons that still fit across a phone at a tappable size.
   static const int maxPinned = 6;
 
-  /// Agent hotkeys that aren't useful as buttons in the app.
-  static const _hidden = {'Controls', 'Reload NPA', 'Screenshot'};
+  /// The Agent's own list of buttons, which the tray replaces.
+  static const _hidden = {'Controls'};
 
   final Preferences _preferences;
   List<QuickAction> _pinned;
-  List<QuickAction> _available = const [...QuickAction.defaults];
+  List<QuickAction> _available = _sort([...QuickAction.defaults]);
 
   /// The actions on the bar, in order.
   List<QuickAction> get pinned => List.unmodifiable(_pinned);
 
-  /// The actions that aren't on the bar.
-  List<QuickAction> get unpinned => [
-        for (final action in _available)
-          if (!_pinned.contains(action)) action,
-      ];
+  /// Every action, whether or not it's on the bar, in the tray's order.
+  List<QuickAction> get available => List.unmodifiable(_available);
+
+  /// Whether a game has told the app which actions it offers.
+  bool get isLoaded => _loaded;
+  bool _loaded = false;
 
   bool get isFull => _pinned.length >= maxPinned;
 
@@ -43,9 +45,12 @@ class ActionCatalog extends ChangeNotifier {
 
     _available = [
       QuickAction.refresh,
+      QuickAction.now,
       for (final action in found)
         if (!_hidden.contains(action.label)) action,
     ];
+    _sort(_available);
+    _loaded = true;
 
     // An Agent update can move an action to another hotkey, and some labels
     // depend on the game, such as "Time Machine: -24 ticks".
@@ -72,6 +77,20 @@ class ActionCatalog extends ChangeNotifier {
       pins.insert((index ?? pins.length).clamp(0, pins.length), action);
     }
     _setPinned(pins);
+  }
+
+  /// By group, then in the order of [ActionInfo]'s table. Unknown ones keep the
+  /// Agent's order.
+  static List<QuickAction> _sort(List<QuickAction> actions) {
+    final positions = {for (final (index, action) in actions.indexed) action: index};
+    int compare(QuickAction a, QuickAction b) {
+      final byGroup = a.info.group.index.compareTo(b.info.group.index);
+      if (byGroup != 0) return byGroup;
+      final byTable = ActionInfo.orderOf(a.label).compareTo(ActionInfo.orderOf(b.label));
+      return byTable != 0 ? byTable : positions[a]!.compareTo(positions[b]!);
+    }
+
+    return actions..sort(compare);
   }
 
   void unpin(QuickAction action) => _setPinned([..._pinned]..remove(action));

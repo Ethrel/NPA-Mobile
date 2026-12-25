@@ -29,6 +29,6 @@ flutter:
     - lib/page_width.js
     - lib/shop_block.js
     - Logo/Logo-192x192.png
-    - icons/handicap/
+    - icons/combat/
     - icons/ruler/
     - icons/time_machine/

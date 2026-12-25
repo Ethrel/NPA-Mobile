@@ -108,14 +108,21 @@ class GameController {
 
   Future<void> reload() => webView.reload();
 
-  Future<void> run(QuickAction action) async {
+  /// Runs [action], and returns whether it could. The Agent's actions only work
+  /// in a game.
+  Future<bool> run(QuickAction action) async {
     final hotkey = action.hotkey;
-    if (hotkey == null) return reload();
+    if (hotkey == null) {
+      await reload();
+      return true;
+    }
+    if (!(await webView.currentUrl() ?? '').contains('/game/')) return false;
     try {
-      await webView.runJavaScript(hotkeyScript(hotkey, report: action.isReport));
+      await webView.runJavaScript(hotkeyScript(hotkey, report: action.info.isReport));
+      return true;
     } on PlatformException catch (error) {
-      // Expected outside a game, where Mousetrap doesn't exist.
       debugPrint('Hotkey $hotkey failed: $error');
+      return false;
     }
   }
 

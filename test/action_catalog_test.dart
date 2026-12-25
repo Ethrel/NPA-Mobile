@@ -25,10 +25,18 @@ void main() {
     expect((await catalog()).pinned, QuickAction.defaults);
   });
 
-  test('offers what the game reports, without the hidden ones', () async {
+  test('offers what the game reports, sorted into groups', () async {
     final actions = await catalog();
-    actions.updateHotkeys(jsonEncode([...QuickAction.defaults.where((a) => a.hotkey != null), stars, const QuickAction('Screenshot', '#')]));
-    expect(actions.unpinned, [stars]);
+    expect(actions.isLoaded, isFalse);
+    actions.updateHotkeys(jsonEncode(const [
+      QuickAction('Brand new', 'z'),
+      trading,
+      QuickAction('Controls', '~'),
+      stars,
+      QuickAction('Time Machine: Back', 'ctrl+,'),
+    ]));
+    expect(actions.isLoaded, isTrue);
+    expect(labels(actions.available), ['Time Machine: Back', 'Time Machine: Now', 'Stars', 'Trading', 'Refresh', 'Brand new']);
   });
 
   test('saves changes for the next launch', () async {
