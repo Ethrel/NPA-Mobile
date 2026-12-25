@@ -18,3 +18,9 @@ This project was created solely for my own use. PRs and bus reports are welcome,
 
 # Account Data
 To see more information about account data, see [The Account Deletion Page](https://ethrel.github.io/NPA-Mobile/pages/Account%20Deletion.md)
+
+## Buying premium
+Neptune's Pride premium and Galactic Credits can't be bought inside this app, because
+of Google Play's payment rules. You can buy them on the
+[official Neptune's Pride website](https://np.ironhelmet.com). Anything already on
+your account works in the app.

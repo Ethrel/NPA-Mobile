@@ -32,6 +32,7 @@ class _NPAMobileState extends State<NPAMobile> {
     ),
     onHotkeys: _catalog.updateHotkeys,
     onAgentUnavailable: _showAgentUnavailable,
+    onShopBlocked: _showShopBlocked,
   );
 
   // Kept so that opening the bar doesn't rebuild the web view.
@@ -62,6 +63,17 @@ class _NPAMobileState extends State<NPAMobile> {
       content: const Text("Couldn't download Neptune's Pride Agent."),
       action: SnackBarAction(label: 'Retry', onPressed: _game.reload),
     ));
+  }
+
+  void _showShopBlocked() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        // Google Play allows naming the website, but not a link, button or price.
+        content: Text("Premium and credits can't be bought in this app. "
+            "Anything you buy on the Neptune's Pride website will work here."),
+      ));
   }
 
   @override

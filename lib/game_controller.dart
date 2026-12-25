@@ -17,6 +17,10 @@ bool isGameSite(String url) {
   return uri != null && uri.scheme == 'https' && uri.host == Preferences.gameHost;
 }
 
+/// Whether [url] opens one of the game's shop screens, where players can buy
+/// premium or credits. Google Play doesn't allow those inside the app.
+bool isShopPage(String url) => const {'buy_premium', 'buy_credits'}.contains(Uri.tryParse(url)?.fragment);
+
 /// Script that adds [css] to the current page.
 String cssInjectionScript(String css) => '''
 (function () {
@@ -33,7 +37,13 @@ String hotkeyScript(String hotkey, {bool report = false}) =>
 
 /// Loads Neptune's Pride in a web view and injects the Agent into game pages.
 class GameController {
-  GameController({required this.preferences, required this.agent, this.onHotkeys, this.onAgentUnavailable}) {
+  GameController({
+    required this.preferences,
+    required this.agent,
+    this.onHotkeys,
+    this.onAgentUnavailable,
+    this.onShopBlocked,
+  }) {
     unawaited(_start());
   }
 
@@ -45,6 +55,9 @@ class GameController {
 
   /// Called when a game page has loaded but the Agent couldn't be.
   final VoidCallback? onAgentUnavailable;
+
+  /// Called when the player was kept out of the game's shop.
+  final VoidCallback? onShopBlocked;
 
   final WebViewController webView = _createWebView();
 
@@ -68,7 +81,9 @@ class GameController {
       'NpamHotkeys',
       onMessageReceived: (message) => onHotkeys?.call(message.message),
     );
+    await webView.addJavaScriptChannel('NpamShop', onMessageReceived: (_) => onShopBlocked?.call());
     await webView.setNavigationDelegate(NavigationDelegate(
+      onPageStarted: (_) => _blockShop(),
       onPageFinished: _onPageFinished,
       onNavigationRequest: _onNavigationRequest,
       onUrlChange: _onUrlChange,
@@ -81,8 +96,12 @@ class GameController {
       await platform.setMediaPlaybackRequiresUserGesture(false);
     }
 
-    await webView.loadRequest(Uri.parse(preferences.lastVisitedUrl));
+    // Older versions of the app could save a shop page.
+    if (isShopPage(preferences.lastVisitedUrl)) preferences.lastVisitedUrl = 'https://${Preferences.gameHost}';
+    await _openLastVisited();
   }
+
+  Future<void> _openLastVisited() => webView.loadRequest(Uri.parse(preferences.lastVisitedUrl));
 
   Future<void> reload() => webView.reload();
 
@@ -98,6 +117,10 @@ class GameController {
   }
 
   NavigationDecision _onNavigationRequest(NavigationRequest request) {
+    if (isShopPage(request.url)) {
+      onShopBlocked?.call();
+      return NavigationDecision.prevent;
+    }
     if (isGameSite(request.url)) return NavigationDecision.navigate;
     debugPrint('Blocked navigation to ${request.url}');
     return NavigationDecision.prevent;
@@ -105,10 +128,29 @@ class GameController {
 
   void _onUrlChange(UrlChange change) {
     final url = change.url;
-    if (url != null && isGameSite(url)) preferences.lastVisitedUrl = url;
+    if (url == null || !isGameSite(url)) return;
+    if (isShopPage(url)) {
+      // A # link within the page, which isn't a navigation request. The last
+      // visited page is the one the player was on before it.
+      onShopBlocked?.call();
+      unawaited(_openLastVisited());
+      return;
+    }
+    preferences.lastVisitedUrl = url;
+  }
+
+  /// Runs both when a page starts, to be ready before it draws anything, and
+  /// when it finishes, in case the first was too early. The script runs once.
+  Future<void> _blockShop() async {
+    try {
+      await webView.runJavaScript(await rootBundle.loadString('lib/shop_block.js'));
+    } on PlatformException catch (error) {
+      debugPrint('Blocking the shop failed: $error');
+    }
   }
 
   Future<void> _onPageFinished(String url) async {
+    await _blockShop();
     if (!url.contains('/game/')) return;
 
     final AgentAssets assets;
