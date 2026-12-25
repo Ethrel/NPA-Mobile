@@ -16,8 +16,9 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# Editor settings
-.vscode/
+# Editor settings are personal; launch configurations are shared
+.vscode/*
+!.vscode/launch.json
 
 # Local reference copy of the Agent's intel.js
 /javascript.js
