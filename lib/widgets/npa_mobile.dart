@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../action_catalog.dart';
 import '../agent_assets.dart';
 import '../game_controller.dart';
 import '../preferences.dart';
@@ -20,6 +21,8 @@ class NPAMobile extends StatefulWidget {
 }
 
 class _NPAMobileState extends State<NPAMobile> {
+  late final ActionCatalog _catalog = ActionCatalog(widget.preferences);
+
   late final GameController _game = GameController(
     preferences: widget.preferences,
     agent: AgentAssetLoader(
@@ -27,6 +30,7 @@ class _NPAMobileState extends State<NPAMobile> {
       // Private to the app on Android and iOS, and cleared by app updates.
       cacheDirectory: Directory.systemTemp,
     ),
+    onHotkeys: _catalog.updateHotkeys,
     onAgentUnavailable: _showAgentUnavailable,
   );
 
@@ -34,17 +38,22 @@ class _NPAMobileState extends State<NPAMobile> {
   late final Widget _webView = WebViewWidget(controller: _game.webView);
 
   bool _barVisible = false;
+  bool _trayOpen = false;
 
-  void _toggleBar() => setState(() => _barVisible = !_barVisible);
+  @override
+  void dispose() {
+    _catalog.dispose();
+    super.dispose();
+  }
+
+  void _setBarVisible(bool visible) => setState(() {
+        _barVisible = visible;
+        _trayOpen = false;
+      });
 
   void _onAction(QuickAction action) {
-    final hotkey = action.hotkey;
-    if (hotkey == null) {
-      _game.reload();
-    } else {
-      _game.triggerHotkey(hotkey);
-    }
-    if (action.closesBar) setState(() => _barVisible = false);
+    _game.run(action);
+    if (action.closesBar) _setBarVisible(false);
   }
 
   void _showAgentUnavailable() {
@@ -57,7 +66,6 @@ class _NPAMobileState extends State<NPAMobile> {
 
   @override
   Widget build(BuildContext context) {
-    final barHeight = QuickActionBar.buttonSizeFor(MediaQuery.sizeOf(context).width);
     return Scaffold(
       body: Stack(
         children: [
@@ -65,17 +73,27 @@ class _NPAMobileState extends State<NPAMobile> {
           Align(
             alignment: Alignment.bottomCenter,
             child: QuickActionBar(
+              catalog: _catalog,
               visible: _barVisible,
+              trayOpen: _trayOpen,
+              onTrayToggled: (open) => setState(() => _trayOpen = open),
               showLabels: widget.preferences.labelsVisible,
               onAction: _onAction,
             ),
           ),
         ],
       ),
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(bottom: barHeight + 10),
+      floatingActionButton: ListenableBuilder(
+        listenable: _catalog,
+        builder: (context, child) => Padding(
+          padding: EdgeInsets.only(
+            bottom: 10 +
+                QuickActionBar.heightFor(MediaQuery.sizeOf(context), _catalog.pinned.length, trayOpen: _trayOpen),
+          ),
+          child: child,
+        ),
         child: FloatingActionButton(
-          onPressed: _toggleBar,
+          onPressed: () => _setBarVisible(!_barVisible),
           mini: true,
           tooltip: 'Quick Actions',
           backgroundColor: Colors.black,

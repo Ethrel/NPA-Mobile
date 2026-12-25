@@ -11,6 +11,7 @@ class Preferences {
   static const String _lastVisitedUrl = 'lastVisitedURI';
   static const String _agentBaseUrl = 'npaInjectURI';
   static const String _labelsVisible = 'labelsVisible';
+  static const String _pinnedActions = 'pinnedActions';
 
   final SharedPreferences _store;
 
@@ -23,4 +24,9 @@ class Preferences {
       _store.getString(_agentBaseUrl) ?? 'https://bitbucket.org/osrictheknight/iosnpagent/raw/HEAD/';
 
   bool get labelsVisible => _store.getBool(_labelsVisible) ?? true;
+
+  /// The buttons on the quick action bar, as JSON. Null until they're changed.
+  String? get pinnedActions => _store.getString(_pinnedActions);
+  set pinnedActions(String? json) =>
+      json == null ? _store.remove(_pinnedActions) : _store.setString(_pinnedActions, json);
 }

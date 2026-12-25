@@ -11,9 +11,13 @@ void main() {
     expect(isGameSite('about:blank'), isFalse);
   });
 
+  test('opens the Agent UI after a report', () {
+    expect(hotkeyScript('e', report: true), 'Mousetrap.trigger("e");Mousetrap.trigger("`");');
+  });
+
   test('escapes values put into scripts', () {
-    expect(hotkeyScript("'"), 'Mousetrap.trigger("\'")');
-    expect(hotkeyScript(r'"\'), r'Mousetrap.trigger("\"\\")');
+    expect(hotkeyScript("'"), 'Mousetrap.trigger("\'");');
+    expect(hotkeyScript(r'"\'), r'Mousetrap.trigger("\"\\");');
     expect(cssInjectionScript('a::after { content: "→"; }\n'), contains(r'"a::after { content: \"→\"; }\n"'));
   });
 }

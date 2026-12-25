@@ -9,6 +9,7 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'agent_assets.dart';
 import 'preferences.dart';
+import 'quick_action.dart';
 
 /// Whether [url] is a page the app may navigate to.
 bool isGameSite(String url) {
@@ -25,17 +26,22 @@ String cssInjectionScript(String css) => '''
 })();
 ''';
 
-/// Script that triggers an Agent [hotkey].
-String hotkeyScript(String hotkey) => 'Mousetrap.trigger(${jsonEncode(hotkey)})';
+/// Script that triggers an Agent [hotkey]. For a [report], it then opens the
+/// Agent's UI to show it, as the Agent's own report buttons do.
+String hotkeyScript(String hotkey, {bool report = false}) =>
+    'Mousetrap.trigger(${jsonEncode(hotkey)});${report ? 'Mousetrap.trigger("`");' : ''}';
 
 /// Loads Neptune's Pride in a web view and injects the Agent into game pages.
 class GameController {
-  GameController({required this.preferences, required this.agent, this.onAgentUnavailable}) {
+  GameController({required this.preferences, required this.agent, this.onHotkeys, this.onAgentUnavailable}) {
     unawaited(_start());
   }
 
   final Preferences preferences;
   final AgentAssetLoader agent;
+
+  /// Called with a JSON list of the Agent's hotkeys once a game is ready.
+  final ValueChanged<String>? onHotkeys;
 
   /// Called when a game page has loaded but the Agent couldn't be.
   final VoidCallback? onAgentUnavailable;
@@ -58,6 +64,10 @@ class GameController {
     agent.load().ignore();
 
     await webView.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await webView.addJavaScriptChannel(
+      'NpamHotkeys',
+      onMessageReceived: (message) => onHotkeys?.call(message.message),
+    );
     await webView.setNavigationDelegate(NavigationDelegate(
       onPageFinished: _onPageFinished,
       onNavigationRequest: _onNavigationRequest,
@@ -76,9 +86,11 @@ class GameController {
 
   Future<void> reload() => webView.reload();
 
-  Future<void> triggerHotkey(String hotkey) async {
+  Future<void> run(QuickAction action) async {
+    final hotkey = action.hotkey;
+    if (hotkey == null) return reload();
     try {
-      await webView.runJavaScript(hotkeyScript(hotkey));
+      await webView.runJavaScript(hotkeyScript(hotkey, report: action.isReport));
     } on PlatformException catch (error) {
       // Expected outside a game, where Mousetrap doesn't exist.
       debugPrint('Hotkey $hotkey failed: $error');

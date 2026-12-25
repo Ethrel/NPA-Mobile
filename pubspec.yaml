@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.3.0
   http: ^1.1.0
   shared_preferences: ^2.1.2
   webview_flutter: ^4.2.2
@@ -25,3 +26,6 @@ flutter:
   assets:
     - lib/npam_inject.js
     - Logo/Logo-192x192.png
+    - icons/handicap/
+    - icons/ruler/
+    - icons/time_machine/
