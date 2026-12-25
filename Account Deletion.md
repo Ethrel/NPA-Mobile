@@ -1,4 +1,9 @@
-To request that account information is removed or to delete your account, please contact Jay for Neptune's Pride at jay@ironhelmet.com
+# Neptune's Pride Agent Mobile: account and data deletion
 
-To verify the address or get the email directly from source, please see the bottom of the page:
-https://np.ironhelmet.com/
+Neptune's Pride Agent Mobile (by Ethrel) opens the Neptune's Pride game. Your account and game data are held by Neptune's Pride, not by this app's developer.
+
+## Request deletion
+
+To delete your account, or to have some of your data deleted without closing your account, email Jay at Neptune's Pride: [jay@ironhelmet.com](mailto:jay@ironhelmet.com)
+
+To check that address, see the bottom of <https://np.ironhelmet.com/>
