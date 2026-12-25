@@ -79,9 +79,12 @@ class _NPAMobileState extends State<NPAMobile> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
-          _webView,
+          // Keeps the game clear of the camera. The system bars are hidden, so
+          // the bottom needs no space.
+          SafeArea(bottom: false, child: _webView),
           Align(
             alignment: Alignment.bottomCenter,
             child: QuickActionBar(

@@ -94,6 +94,9 @@ class GameController {
     if (platform is AndroidWebViewController) {
       await AndroidWebViewController.enableDebugging(!kReleaseMode);
       await platform.setMediaPlaybackRequiresUserGesture(false);
+      // Without this, Android ignores the 480 pixel page width the game asks for
+      // on phones, and cuts off the right side.
+      await platform.setUseWideViewPort(true);
     }
 
     // Older versions of the app could save a shop page.
@@ -141,16 +144,19 @@ class GameController {
 
   /// Runs both when a page starts, to be ready before it draws anything, and
   /// when it finishes, in case the first was too early. The script runs once.
-  Future<void> _blockShop() async {
+  Future<void> _blockShop() => _runScript('lib/shop_block.js');
+
+  Future<void> _runScript(String asset) async {
     try {
-      await webView.runJavaScript(await rootBundle.loadString('lib/shop_block.js'));
+      await webView.runJavaScript(await rootBundle.loadString(asset));
     } on PlatformException catch (error) {
-      debugPrint('Blocking the shop failed: $error');
+      debugPrint('$asset failed: $error');
     }
   }
 
   Future<void> _onPageFinished(String url) async {
     await _blockShop();
+    await _runScript('lib/page_width.js');
     if (!url.contains('/game/')) return;
 
     final AgentAssets assets;
