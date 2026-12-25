@@ -16,7 +16,7 @@ class ActionIcon extends StatelessWidget {
     final info = action.info;
     if (info.svg case final svg?) {
       return SvgPicture.asset(
-        'icons/$svg.svg',
+        'assets/icons/$svg.svg',
         width: 24,
         height: 24,
         colorFilter: const ColorFilter.mode(_color, BlendMode.srcIn),
@@ -37,6 +37,49 @@ class ActionIcon extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// An action's icon, with its name below or beside it.
+class IconAndName extends StatelessWidget {
+  const IconAndName({super.key, required this.action, required this.name, this.lines = 2, this.beside = false});
+
+  final QuickAction action;
+
+  /// Null to show only the icon.
+  final String? name;
+  final int lines;
+
+  /// Whether the name goes beside the icon instead of below it.
+  final bool beside;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Flex(
+        direction: beside ? Axis.horizontal : Axis.vertical,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ActionIcon(action),
+          if (name != null) ...[
+            SizedBox.square(dimension: beside ? 8 : 4),
+            Flexible(
+              flex: beside ? 1 : 0,
+              child: Text(
+                name!,
+                maxLines: lines,
+                overflow: TextOverflow.ellipsis,
+                textAlign: beside ? TextAlign.start : TextAlign.center,
+                // Larger text wouldn't fit by the icon.
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+                style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.15),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

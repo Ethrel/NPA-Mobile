@@ -25,10 +25,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - lib/npam_inject.js
-    - lib/page_width.js
-    - lib/shop_block.js
-    - Logo/Logo-192x192.png
-    - icons/combat/
-    - icons/ruler/
-    - icons/time_machine/
+    - assets/logo.png
+    - assets/scripts/
+    - assets/icons/combat/
+    - assets/icons/ruler/
+    - assets/icons/time_machine/

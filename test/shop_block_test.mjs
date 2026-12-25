@@ -1,10 +1,10 @@
-// Tests lib/shop_block.js. Run with: node --test test/shop_block_test.mjs
+// Tests assets/scripts/shop_block.js. Run with: node --test test/shop_block_test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const script = readFileSync(new URL('../lib/shop_block.js', import.meta.url), 'utf8');
+const script = readFileSync(new URL('../assets/scripts/shop_block.js', import.meta.url), 'utf8');
 
 // Wording and quoting copied from the game's templates.js.
 const gameText = () => ({
