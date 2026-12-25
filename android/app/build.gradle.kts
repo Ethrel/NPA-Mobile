@@ -38,6 +38,10 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            // Installs next to the Play Store version instead of replacing it.
+            applicationIdSuffix = ".debug"
+        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
         }

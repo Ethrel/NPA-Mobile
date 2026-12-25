@@ -1,0 +1,133 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+
+import 'agent_assets.dart';
+import 'preferences.dart';
+
+/// Whether [url] is a page the app may navigate to.
+bool isGameSite(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null && uri.scheme == 'https' && uri.host == Preferences.gameHost;
+}
+
+/// Script that adds [css] to the current page.
+String cssInjectionScript(String css) => '''
+(function () {
+  const style = document.createElement('style');
+  style.textContent = ${jsonEncode(css)};
+  document.head.appendChild(style);
+})();
+''';
+
+/// Script that triggers an Agent [hotkey].
+String hotkeyScript(String hotkey) => 'Mousetrap.trigger(${jsonEncode(hotkey)})';
+
+/// Loads Neptune's Pride in a web view and injects the Agent into game pages.
+class GameController {
+  GameController({required this.preferences, required this.agent, this.onAgentUnavailable}) {
+    unawaited(_start());
+  }
+
+  final Preferences preferences;
+  final AgentAssetLoader agent;
+
+  /// Called when a game page has loaded but the Agent couldn't be.
+  final VoidCallback? onAgentUnavailable;
+
+  final WebViewController webView = _createWebView();
+
+  static WebViewController _createWebView() {
+    if (WebViewPlatform.instance is WebKitWebViewPlatform) {
+      return WebViewController.fromPlatformCreationParams(WebKitWebViewControllerCreationParams(
+        allowsInlineMediaPlayback: true,
+        mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{},
+      ));
+    }
+    return WebViewController();
+  }
+
+  Future<void> _start() async {
+    // Start the download now so it overlaps the page load. Errors are handled
+    // when the result is used, in _injectAgent.
+    agent.load().ignore();
+
+    await webView.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await webView.setNavigationDelegate(NavigationDelegate(
+      onPageFinished: _onPageFinished,
+      onNavigationRequest: _onNavigationRequest,
+      onUrlChange: _onUrlChange,
+      onWebResourceError: (error) => debugPrint('Failed to load ${error.url}: ${error.description}'),
+    ));
+
+    final platform = webView.platform;
+    if (platform is AndroidWebViewController) {
+      await AndroidWebViewController.enableDebugging(!kReleaseMode);
+      await platform.setMediaPlaybackRequiresUserGesture(false);
+    }
+
+    await webView.loadRequest(Uri.parse(preferences.lastVisitedUrl));
+  }
+
+  Future<void> reload() => webView.reload();
+
+  Future<void> triggerHotkey(String hotkey) async {
+    try {
+      await webView.runJavaScript(hotkeyScript(hotkey));
+    } on PlatformException catch (error) {
+      // Expected outside a game, where Mousetrap doesn't exist.
+      debugPrint('Hotkey $hotkey failed: $error');
+    }
+  }
+
+  NavigationDecision _onNavigationRequest(NavigationRequest request) {
+    if (isGameSite(request.url)) return NavigationDecision.navigate;
+    debugPrint('Blocked navigation to ${request.url}');
+    return NavigationDecision.prevent;
+  }
+
+  void _onUrlChange(UrlChange change) {
+    final url = change.url;
+    if (url != null && isGameSite(url)) preferences.lastVisitedUrl = url;
+  }
+
+  Future<void> _onPageFinished(String url) async {
+    if (!url.contains('/game/')) return;
+
+    final AgentAssets assets;
+    try {
+      assets = await agent.load();
+    } catch (_) {
+      onAgentUnavailable?.call();
+      return;
+    }
+
+    try {
+      await _injectAgent(assets);
+    } on PlatformException catch (error) {
+      debugPrint('Agent injection failed: $error');
+    }
+  }
+
+  Future<void> _injectAgent(AgentAssets assets) async {
+    // The page may have changed while the Agent was downloading, and Android
+    // can report the same page as finished more than once.
+    final claimed = await webView.runJavaScriptReturningResult('''
+(function () {
+  if (window.npamInjected || !location.pathname.includes('/game/')) return 0;
+  window.npamInjected = true;
+  return 1;
+})()
+''');
+    if (claimed != 1) return;
+
+    await webView.runJavaScript(cssInjectionScript(assets.css));
+    await webView.runJavaScript(assets.js);
+    await webView.runJavaScript(await rootBundle.loadString('lib/npam_inject.js'));
+  }
+}
