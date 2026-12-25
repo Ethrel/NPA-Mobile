@@ -3,18 +3,18 @@
 
 A mobile app that simply loads [Neptune's Pride (NP)](https://np.ironhelmet.com) in a webview and force-injects the client code from [Neptune's Pride Agent (NPA)](https://github.com/anicolao/npa) ([Stable Extension](https://chrome.google.com/webstore/detail/neptunes-pride-agent/gpcdekpemhpdcacfnafnflnlakelfefh) | [Alpha Extension](https://chrome.google.com/webstore/detail/neptunes-pride-agent-%CE%AC%CE%BB%CF%86%CE%B1/ndfajnjbmlanogpddbbjbbcoahhomaba)). Note that the injected code is the latest code that exists on the github, and as such, most closely resembles the alpha edition extension.
 
-This is simply a glue project, glueing the two together.
+This is simply a glue project, glueing the two together. The app downloads the latest Agent each time it starts, so Agent updates arrive without an app update.
 
-The goal is to watch NPA's github, auto-update the inject code, build, and deploy to the play store automatically.
+[What's new](CHANGELOG.md)
 
 # A Quick Note on Privacy
-This project does not and will not store or upload any personal information on it's own. It is simply a pass-through for Neptune's Pride, acting as essentially a glorified web browser.
+This project does not and will not store or upload any personal information on its own. It is simply a pass-through for Neptune's Pride, acting as essentially a glorified web browser.
 
 # Why
 Mobile browser offerings seem to generally not allow extensions, or some required part of the extension API is missing. I could not get NPA to run on mobile, which made me feel blind when accessing at work or on-the-go. Knowing the basics of how extensions and mobile apps work, I figured I could glue the two together forcibly, thus this project.
 
 # NOTE
-This project was created solely for my own use. PRs and bus reports are welcome, though I don't plan on providing any major level of support. For the most part, this project is provided as-is.
+This project was created solely for my own use. PRs and bug reports are welcome, though I don't plan on providing any major level of support. For the most part, this project is provided as-is.
 
 # Account Data
 To see more information about account data, see [The Account Deletion Page](https://ethrel.github.io/NPA-Mobile/pages/Account%20Deletion.md)
@@ -24,3 +24,23 @@ Neptune's Pride premium and Galactic Credits can't be bought inside this app, be
 of Google Play's payment rules. You can buy them on the
 [official Neptune's Pride website](https://np.ironhelmet.com). Anything already on
 your account works in the app.
+
+# Development
+Needs Flutter 3.38.5. Debug builds install as a separate app, "NPA Debug".
+
+```
+flutter run
+flutter analyze
+flutter test
+node --test test/shop_block_test.mjs
+```
+
+- `lib/`: the app. `game_controller.dart` loads the game and injects the Agent, `action_info.dart` lists the Agent's actions with their names and icons, and `widgets/` has the button bar and tray.
+- `assets/`: icons, and the scripts that run inside the game's pages.
+- `art/`: sources for the logo and launcher icons.
+- `tool/`: scripts for the changelog and release notes.
+
+`master` is the release candidate. Pushing to `production` builds the app and uploads it to Google Play. Changes that players would notice go in `CHANGELOG.md`.
+
+# Credits
+The swords and explosion icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

@@ -11,6 +11,14 @@ void main() {
     expect(isGameSite('about:blank'), isFalse);
   });
 
+  test('knows which pages are games', () {
+    expect(isGamePage('https://np.ironhelmet.com/game/123'), isTrue);
+    expect(isGamePage('https://np.ironhelmet.com/game/123#inbox'), isTrue);
+    expect(isGamePage('https://np.ironhelmet.com/#main_menu'), isFalse);
+    expect(isGamePage('https://evil.example/game/123'), isFalse);
+    expect(isGamePage(''), isFalse);
+  });
+
   test('opens the Agent UI after a report', () {
     expect(hotkeyScript('e', report: true), 'Mousetrap.trigger("e");Mousetrap.trigger("`");');
   });

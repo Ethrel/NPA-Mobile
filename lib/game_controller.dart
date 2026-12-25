@@ -17,6 +17,9 @@ bool isGameSite(String url) {
   return uri != null && uri.scheme == 'https' && uri.host == Preferences.gameHost;
 }
 
+/// Whether [url] is a game, where the Agent runs.
+bool isGamePage(String url) => isGameSite(url) && Uri.parse(url).path.contains('/game/');
+
 /// Whether [url] opens one of the game's shop screens, where players can buy
 /// premium or credits. Google Play doesn't allow those inside the app.
 bool isShopPage(String url) => const {'buy_premium', 'buy_credits'}.contains(Uri.tryParse(url)?.fragment);
@@ -73,7 +76,7 @@ class GameController {
 
   Future<void> _start() async {
     // Start the download now so it overlaps the page load. Errors are handled
-    // when the result is used, in _injectAgent.
+    // when the result is used, in _onPageFinished.
     agent.load().ignore();
 
     await webView.setJavaScriptMode(JavaScriptMode.unrestricted);
@@ -116,7 +119,7 @@ class GameController {
       await reload();
       return true;
     }
-    if (!(await webView.currentUrl() ?? '').contains('/game/')) return false;
+    if (!isGamePage(await webView.currentUrl() ?? '')) return false;
     try {
       await webView.runJavaScript(hotkeyScript(hotkey, report: action.info.isReport));
       return true;
@@ -151,7 +154,7 @@ class GameController {
 
   /// Runs both when a page starts, to be ready before it draws anything, and
   /// when it finishes, in case the first was too early. The script runs once.
-  Future<void> _blockShop() => _runScript('lib/shop_block.js');
+  Future<void> _blockShop() => _runScript('assets/scripts/shop_block.js');
 
   Future<void> _runScript(String asset) async {
     try {
@@ -163,8 +166,8 @@ class GameController {
 
   Future<void> _onPageFinished(String url) async {
     await _blockShop();
-    await _runScript('lib/page_width.js');
-    if (!url.contains('/game/')) return;
+    await _runScript('assets/scripts/page_width.js');
+    if (!isGamePage(url)) return;
 
     final AgentAssets assets;
     try {
@@ -195,6 +198,6 @@ class GameController {
 
     await webView.runJavaScript(cssInjectionScript(assets.css));
     await webView.runJavaScript(assets.js);
-    await webView.runJavaScript(await rootBundle.loadString('lib/npam_inject.js'));
+    await webView.runJavaScript(await rootBundle.loadString('assets/scripts/npam_inject.js'));
   }
 }

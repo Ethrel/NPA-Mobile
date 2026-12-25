@@ -3,7 +3,7 @@
 # Usage: tool/check_changelog.sh <base>, such as origin/master
 set -euo pipefail
 
-app=(lib icons Logo android/app/src)
+app=(lib assets android/app/src)
 if git diff --quiet "$1...HEAD" -- "${app[@]}"; then
   echo "The app hasn't changed."
   exit

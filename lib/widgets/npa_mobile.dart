@@ -71,28 +71,23 @@ class _NPAMobileState extends State<NPAMobile> {
     }
   }
 
-  void _showMessage(String message) {
+  void _showMessage(String message, {SnackBarAction? action}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(_snackBar(message));
-  }
-
-  /// Above the bar, so its buttons can still be used.
-  SnackBar _snackBar(String message, {SnackBarAction? action}) => SnackBar(
+      ..showSnackBar(SnackBar(
         content: Text(message),
         action: action,
         behavior: SnackBarBehavior.floating,
+        // Above the bar, so its buttons can still be used.
         margin: EdgeInsets.fromLTRB(12, 0, 12, 8 + QuickActionBar.heightOf(context)),
-      );
-
-  void _showAgentUnavailable() {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(_snackBar(
-      "Couldn't download Neptune's Pride Agent.",
-      action: SnackBarAction(label: 'Retry', onPressed: _game.reload),
-    ));
+      ));
   }
+
+  void _showAgentUnavailable() => _showMessage(
+        "Couldn't download Neptune's Pride Agent.",
+        action: SnackBarAction(label: 'Retry', onPressed: _game.reload),
+      );
 
   // Google Play allows naming the website, but not a link, button or price.
   void _showShopBlocked() => _showMessage("Premium and credits can't be bought in this app. "

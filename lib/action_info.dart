@@ -33,7 +33,7 @@ class ActionInfo {
   /// A shorter name than the Agent's, where the group makes it clear.
   final String? name;
 
-  /// An asset in icons/ to use instead of [icon].
+  /// An asset in assets/icons/ to use instead of [icon].
   final String? svg;
 
   /// A plus or minus drawn on the icon, to tell the two of a pair apart.

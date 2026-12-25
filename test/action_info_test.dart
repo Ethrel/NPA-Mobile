@@ -36,7 +36,7 @@ void main() {
   test('has a file for every custom icon', () {
     for (final label in [...agentActions, 'Time Machine: -24 ticks', 'Time Machine: +24 ticks']) {
       final svg = ActionInfo.of(label).svg;
-      if (svg != null) expect(File('icons/$svg.svg').existsSync(), isTrue, reason: label);
+      if (svg != null) expect(File('assets/icons/$svg.svg').existsSync(), isTrue, reason: label);
     }
   });
 

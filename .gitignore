@@ -45,11 +45,19 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Other
-android/app/upload-keystore.jks
-/android/app/src/main/res/*/ic_launcher.png
-/android/app/encryption_public_key.pem
+# Signing keys and certificates. Never commit these.
+*.jks
+*.keystore
+*.pem
+key.properties
 /android/app/output.zip
 /android/app/pepk.jar
-/android/app/upload_certificate.pem
-pages
+
+# Android bug reports, which can hold private data
+bugreport-*.zip
+
+# Flutter's default launcher icons. The app uses logo.png.
+/android/app/src/main/res/*/ic_launcher.png
+
+# Worktree of the gh-pages branch
+/pages/
