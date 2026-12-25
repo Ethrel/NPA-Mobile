@@ -1,0 +1,29 @@
+name: Check
+
+# Analyzes and tests the code. Builds and publishes nothing.
+on:
+  pull_request:
+    branches: [master, production]
+  push:
+    branches: [master]
+  # Lets the release workflow run the same checks.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.5
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
