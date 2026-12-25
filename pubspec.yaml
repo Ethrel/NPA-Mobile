@@ -1,7 +1,7 @@
 name: "neptunes_pride_agent_mobile"
 description: An app that combines Neptune's pride with the Neptune's Pride agent extension for mobile devices.
 publish_to: 'none'
-version: 1.0.0
+version: 1.1.0
 
 environment:
   sdk: '>=3.0.2 <4.0.0'

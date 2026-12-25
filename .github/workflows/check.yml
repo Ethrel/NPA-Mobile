@@ -4,6 +4,8 @@ name: Check
 on:
   pull_request:
     branches: [master, production]
+    # Labels too, so adding "no changelog" runs the check again.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [master]
   # Lets the release workflow run the same checks.
@@ -17,6 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The changelog check compares branches.
+          fetch-depth: 0
+
+      - name: Check the changelog
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'master' &&
+          !contains(github.event.pull_request.labels.*.name, 'no changelog')
+        run: bash tool/check_changelog.sh origin/master
 
       - uses: subosito/flutter-action@v2
         with:
