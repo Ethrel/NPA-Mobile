@@ -13,3 +13,11 @@ Don't wait to be asked. Players read it on Google Play and GitHub.
 - Keep the entry under 500 characters. Shorten or merge older lines if needed.
 - If players wouldn't notice the change, leave the changelog alone and give the
   pull request the `no changelog` label.
+
+# Releases
+
+- Pushing to `production` publishes to Google Play. Only do it, or run
+  `build.yml` by hand, when the user has asked for that release.
+- Never rename, move or replace `.github/workflows/build.yml`. Its run number is
+  the app's version code, and Google Play rejects version codes that go down.
+  Editing it is fine.

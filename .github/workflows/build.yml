@@ -25,6 +25,8 @@ jobs:
   release:
     needs: check
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # To draft the GitHub release.
     steps:
       - uses: actions/checkout@v7
 
@@ -38,6 +40,10 @@ jobs:
           channel: stable
           flutter-version: 3.38.5
           cache: true
+
+      # Before building, so a bad changelog stops the release early.
+      - name: Write release notes
+        run: dart tool/release_notes.dart en-US "$RUNNER_TEMP/notes"
 
       - name: Decode keystore
         env:
@@ -67,7 +73,19 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: net.ethrel.npa_mobile
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          whatsNewDirectory: ${{ runner.temp }}/notes/play
           changesNotSentForReview: true
           track: production
           status: completed
           inAppUpdatePriority: 5
+
+      # A draft, to publish by hand once Google Play has approved the update.
+      - name: Draft the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat "$RUNNER_TEMP/notes/version")
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            gh release create "v$version" --draft --target "$GITHUB_SHA" \
+              --title "$version (build $GITHUB_RUN_NUMBER)" --notes-file "$RUNNER_TEMP/notes/github.md"
+          fi
