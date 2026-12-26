@@ -22,11 +22,10 @@ jobs:
     if: github.ref == 'refs/heads/production'
     uses: ./.github/workflows/check.yml
 
-  release:
-    needs: check
+  # At the same time as the checks, to save waiting for them.
+  build:
+    if: github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # To draft the GitHub release.
     steps:
       - uses: actions/checkout@v7
 
@@ -67,15 +66,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Save release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: Release notes
+          path: ${{ runner.temp }}/notes
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only once the checks and the build have both passed.
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # To draft the GitHub release.
+    steps:
+      - name: Get the app bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: Build Artifacts
+          path: bundle
+
+      - name: Get the release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: Release notes
+          path: notes
+
       - name: Publish to Google Play
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: net.ethrel.npa_mobile
-          releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          whatsNewDirectory: ${{ runner.temp }}/notes/play
+          releaseFiles: bundle/app-release.aab
+          whatsNewDirectory: notes/play
           changesNotSentForReview: true
-          track: production
+          tracks: production
           status: completed
           inAppUpdatePriority: 5
 
@@ -83,9 +109,10 @@ jobs:
       - name: Draft the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          version=$(cat "$RUNNER_TEMP/notes/version")
+          version=$(cat notes/version)
           if ! gh release view "v$version" >/dev/null 2>&1; then
             gh release create "v$version" --draft --target "$GITHUB_SHA" \
-              --title "$version (build $GITHUB_RUN_NUMBER)" --notes-file "$RUNNER_TEMP/notes/github.md"
+              --title "$version (build $GITHUB_RUN_NUMBER)" --notes-file notes/github.md
           fi
