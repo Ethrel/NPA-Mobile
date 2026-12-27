@@ -46,7 +46,13 @@ class AttackAlerts(private val context: Context) {
     }
 
     /** Changes which [alerts] the game has. The new ones start from now. */
-    fun choose(id: String, alerts: Set<Alert>) = synchronized(checking) {
+    fun choose(id: String, alerts: Set<Alert>) {
+        // First and by itself, because turning one off has to work without a connection.
+        store.update(id) { it?.keeping(alerts) }
+        if (store.games().any { it.id == id && it.alerts != alerts }) add(id, alerts)
+    }
+
+    private fun add(id: String, alerts: Set<Alert>) = synchronized(checking) {
         val game = store.games().firstOrNull { it.id == id } ?: return@synchronized
         val scan = fetch(game.url, id, game.key)
         announce(game, scan)

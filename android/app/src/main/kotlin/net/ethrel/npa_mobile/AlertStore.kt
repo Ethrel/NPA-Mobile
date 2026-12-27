@@ -27,6 +27,18 @@ data class WatchedGame(
     /** The player's technology levels. */
     val levels: Map<String, Int> = emptyMap(),
 ) {
+    /** Has only the alerts that are in [chosen], and forgets what the others saved. */
+    fun keeping(chosen: Set<Alert>): WatchedGame {
+        val kept = alerts intersect chosen
+        return copy(
+            alerts = kept,
+            known = if (Alert.ATTACKS in kept) known else emptyMap(),
+            warnedFor = warnedFor.takeIf { Alert.PRODUCTION_SOON in kept },
+            production = production.takeIf { Alert.PRODUCTION in kept },
+            levels = if (Alert.RESEARCH in kept) levels else emptyMap(),
+        )
+    }
+
     fun toJson(): JSONObject = JSONObject()
         .put("url", url).put("key", key).put("name", name)
         .put("known", JSONObject(known)).put("nextCheck", nextCheck).put("lastCheck", lastCheck)
