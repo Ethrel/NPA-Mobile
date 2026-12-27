@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Tells the debug build apart from the Play Store version. -->
-    <application android:label="NPA Debug" tools:replace="android:label"/>
+    <!-- Tells the debug build apart from the Play Store version, and lets it use a
+         test server on the computer. -->
+    <application android:label="NPA Debug" android:usesCleartextTraffic="true" tools:replace="android:label"/>
 </manifest>

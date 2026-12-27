@@ -1,0 +1,18 @@
+name: Agent addresses
+
+# The Agent updates by itself, so this looks for new addresses it could send
+# data to. If it fails, check the privacy policy. It blocks nothing.
+on:
+  schedule:
+    - cron: '0 15 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tool/agent_hosts.mjs

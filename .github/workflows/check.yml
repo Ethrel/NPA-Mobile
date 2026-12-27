@@ -4,7 +4,7 @@ name: Check
 on:
   pull_request:
     branches: [master, production]
-    # Labels too, so adding "no changelog" runs the check again.
+    # Labels too, so adding "no changelog" or "policy checked" runs the check again.
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [master]
@@ -29,6 +29,12 @@ jobs:
           !contains(github.event.pull_request.labels.*.name, 'no changelog')
         run: bash tool/check_changelog.sh origin/master
 
+      - name: Check the privacy policy
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        env:
+          CHECKED: ${{ contains(github.event.pull_request.labels.*.name, 'policy checked') && '--policy-checked' || '' }}
+        run: bash tool/check_policy.sh origin/master $CHECKED
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -38,4 +44,25 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test
-      - run: node --test test/shop_block_test.mjs test/play_apk_test.mjs
+      - run: node --test test/shop_block_test.mjs test/play_apk_test.mjs test/find_game_test.mjs test/publish_policy_test.mjs test/agent_hosts_test.mjs
+
+  # The attack alerts are native code, so Flutter's tests don't cover them.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.5
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      # Writes the files that Gradle needs, without building the app.
+      - run: flutter build apk --debug --config-only
+      - run: ./gradlew :app:testDebugUnitTest
+        working-directory: android

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../action_catalog.dart';
 import '../action_info.dart';
+import '../privacy_policy.dart';
 import '../quick_action.dart';
 import 'action_icon.dart';
 import 'bar_style.dart';
@@ -79,6 +80,18 @@ class ActionTray extends StatelessWidget {
               if (action.info.group == group) action,
           ]),
         if (!catalog.isLoaded) _message("Open a game to see everything the Agent can do."),
+        if (text.isEmpty && !editing)
+          SliverToBoxAdapter(
+            child: Center(
+              child: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => openPrivacyPolicy(context),
+                  style: TextButton.styleFrom(foregroundColor: mutedColor, minimumSize: const Size(64, 48)),
+                  child: const Text('Privacy policy'),
+                ),
+              ),
+            ),
+          ),
         const SliverPadding(padding: EdgeInsets.only(bottom: 12)),
       ],
     );

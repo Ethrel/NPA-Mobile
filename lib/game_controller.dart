@@ -8,6 +8,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import 'agent_assets.dart';
+import 'attack_alerts.dart';
 import 'preferences.dart';
 import 'quick_action.dart';
 
@@ -46,6 +47,8 @@ class GameController {
     this.onHotkeys,
     this.onAgentUnavailable,
     this.onShopBlocked,
+    this.onOpenGame,
+    this.needsKey,
   }) {
     unawaited(_start());
   }
@@ -61,6 +64,13 @@ class GameController {
 
   /// Called when the player was kept out of the game's shop.
   final VoidCallback? onShopBlocked;
+
+  /// Called with the open game each time the app learns its API key.
+  final ValueChanged<OpenGame>? onOpenGame;
+
+  /// Whether to look up the API key of the game page at a URL as it loads.
+  /// Otherwise the app only does so in [findOpenGame].
+  final Future<bool> Function(String url)? needsKey;
 
   final WebViewController webView = _createWebView();
 
@@ -84,6 +94,7 @@ class GameController {
       'NpamHotkeys',
       onMessageReceived: (message) => onHotkeys?.call(message.message),
     );
+    await webView.addJavaScriptChannel('NpamGame', onMessageReceived: _onGameMessage);
     await webView.addJavaScriptChannel('NpamShop', onMessageReceived: (_) => onShopBlocked?.call());
     await webView.setNavigationDelegate(NavigationDelegate(
       onPageStarted: (_) => _blockShop(),
@@ -110,6 +121,34 @@ class GameController {
   Future<void> _openLastVisited() => webView.loadRequest(Uri.parse(preferences.lastVisitedUrl));
 
   Future<void> reload() => webView.reload();
+
+  /// Opens the game page [url], unless it's already open.
+  Future<void> open(String url) async {
+    if (!isGamePage(url) || Uri.tryParse(await webView.currentUrl() ?? '')?.path == Uri.parse(url).path) return;
+    await webView.loadRequest(Uri.parse(url));
+  }
+
+  Completer<OpenGame?>? _openGame;
+
+  /// The game that's open, or null outside a game or before it has loaded.
+  Future<OpenGame?> findOpenGame() async {
+    if (!isGamePage(await webView.currentUrl() ?? '')) return null;
+    final result = _openGame = Completer();
+    await _runScript('assets/scripts/find_game.js');
+    return result.future.timeout(const Duration(seconds: 5), onTimeout: () => null);
+  }
+
+  void _onGameMessage(JavaScriptMessage message) {
+    final game = OpenGame.fromJson(message.message);
+    // The key may only ever go to the game's own site, over HTTPS.
+    if (game != null && !isGamePage(game.url)) return;
+    if (_openGame case final waiting? when !waiting.isCompleted) waiting.complete(game);
+    if (game != null) onOpenGame?.call(game);
+  }
+
+  /// Opens the game's own options, where players make an API key.
+  Future<void> openGameOptions() =>
+      webView.runJavaScript('NeptunesPride.npui.trigger("show_screen", "options");');
 
   /// Runs [action], and returns whether it could. The Agent's actions only work
   /// in a game.
@@ -199,5 +238,8 @@ class GameController {
     await webView.runJavaScript(cssInjectionScript(assets.css));
     await webView.runJavaScript(assets.js);
     await webView.runJavaScript(await rootBundle.loadString('assets/scripts/npam_inject.js'));
+    if (await needsKey?.call(await webView.currentUrl() ?? '') ?? false) {
+      await _runScript('assets/scripts/find_game.js');
+    }
   }
 }

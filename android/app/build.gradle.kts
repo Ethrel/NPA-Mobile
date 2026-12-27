@@ -51,3 +51,10 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation("androidx.core:core:1.13.1")
+    testImplementation("junit:junit:4.13.2")
+    // Android's own copy does nothing in tests that run off the phone.
+    testImplementation("org.json:json:20250517")
+}

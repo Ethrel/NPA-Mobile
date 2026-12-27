@@ -5,16 +5,22 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../action_catalog.dart';
 import '../agent_assets.dart';
+import '../attack_alerts.dart';
 import '../game_controller.dart';
 import '../preferences.dart';
+import '../privacy_policy.dart';
 import '../quick_action.dart';
+import 'attack_alerts_sheet.dart';
 import 'quick_action_bar.dart';
 
 /// The app's only screen: the game, with the quick action bar on top.
 class NPAMobile extends StatefulWidget {
-  const NPAMobile({super.key, required this.preferences});
+  const NPAMobile({super.key, required this.preferences, this.policyNotice = false});
 
   final Preferences preferences;
+
+  /// Whether to tell the player that the privacy policy changed.
+  final bool policyNotice;
 
   @override
   State<NPAMobile> createState() => _NPAMobileState();
@@ -22,6 +28,8 @@ class NPAMobile extends StatefulWidget {
 
 class _NPAMobileState extends State<NPAMobile> {
   late final ActionCatalog _catalog = ActionCatalog(widget.preferences);
+
+  late final AttackAlerts _alerts = AttackAlerts(onOpen: (url) => _game.open(url));
 
   late final GameController _game = GameController(
     preferences: widget.preferences,
@@ -33,6 +41,8 @@ class _NPAMobileState extends State<NPAMobile> {
     onHotkeys: _catalog.updateHotkeys,
     onAgentUnavailable: _showAgentUnavailable,
     onShopBlocked: _showShopBlocked,
+    onOpenGame: _alerts.keepKey,
+    needsKey: _alerts.areOnFor,
   );
 
   // Kept so that opening the bar doesn't rebuild the web view.
@@ -40,6 +50,19 @@ class _NPAMobileState extends State<NPAMobile> {
 
   bool _barVisible = false;
   TraySize _tray = TraySize.closed;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.policyNotice) WidgetsBinding.instance.addPostFrameCallback((_) => _showPolicyNotice());
+  }
+
+  Future<void> _showPolicyNotice() async {
+    if (!mounted) return;
+    await showPolicyNotice(context);
+    // Only once it's closed, in case the app is closed first.
+    widget.preferences.policyVersion = policyVersion;
+  }
 
   @override
   void dispose() {
@@ -58,6 +81,10 @@ class _NPAMobileState extends State<NPAMobile> {
     // Takes the keyboard's focus back too: the Agent can only copy text while
     // the game has it.
     FocusScope.of(context).unfocus();
+    if (action == QuickAction.attackAlerts) {
+      _setBarVisible(false);
+      return showAttackAlerts(context, alerts: _alerts, game: _game);
+    }
     if (!action.info.staysOpen) {
       _setBarVisible(false);
     } else if (_tray == TraySize.full) {

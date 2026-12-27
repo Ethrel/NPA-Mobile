@@ -12,6 +12,7 @@ class Preferences {
   static const String _agentBaseUrl = 'npaInjectURI';
   static const String _labelsVisible = 'labelsVisible';
   static const String _pinnedActions = 'pinnedActions';
+  static const String _policyVersion = 'policyVersion';
 
   final SharedPreferences _store;
 
@@ -29,4 +30,14 @@ class Preferences {
   String? get pinnedActions => _store.getString(_pinnedActions);
   set pinnedActions(String? json) =>
       json == null ? _store.remove(_pinnedActions) : _store.setString(_pinnedActions, json);
+
+  /// Whether the player used the app before [version] of the privacy policy
+  /// and hasn't been told about it. New players have nothing to compare it with.
+  bool needsPolicyNotice(int version) {
+    if (!_store.containsKey(_lastVisitedUrl)) policyVersion = version;
+    return (_store.getInt(_policyVersion) ?? 0) < version;
+  }
+
+  /// The latest version of the privacy policy the player was told about.
+  set policyVersion(int version) => _store.setInt(_policyVersion, version);
 }

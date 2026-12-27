@@ -8,7 +8,11 @@ This is simply a glue project, glueing the two together. The app downloads the l
 [What's new](CHANGELOG.md)
 
 # A Quick Note on Privacy
-This project does not and will not store or upload any personal information on its own. It is simply a pass-through for Neptune's Pride, acting as essentially a glorified web browser.
+This project does not and will not send your personal information to its developer. It is mostly a pass-through for Neptune's Pride, acting as essentially a glorified web browser.
+
+Attack alerts are the one exception to "pass-through", and they're off until you turn them on for a game. The app then keeps that game's API key on your phone, and uses it to check the game in the background. Alerts send the key only to Neptune's Pride itself; the Agent handles keys separately, and sends them to its own server whether or not you use alerts. While alerts are off for every game, the app saves none of this, and turning them off deletes it.
+
+As in any browser, the game's website and the Agent keep their own data in the app, such as your sign-in and the Agent's list of API keys.
 
 # Why
 Mobile browser offerings seem to generally not allow extensions, or some required part of the extension API is missing. I could not get NPA to run on mobile, which made me feel blind when accessing at work or on-the-go. Knowing the basics of how extensions and mobile apps work, I figured I could glue the two together forcibly, thus this project.
@@ -17,7 +21,7 @@ Mobile browser offerings seem to generally not allow extensions, or some require
 This project was created solely for my own use. PRs and bug reports are welcome, though I don't plan on providing any major level of support. For the most part, this project is provided as-is.
 
 # Account Data
-To see more information about account data, see [The Account Deletion Page](https://ethrel.github.io/NPA-Mobile/pages/Account%20Deletion.md)
+To see more information about account data, see [The Account Deletion Page](https://ethrel.github.io/NPA-Mobile/Account%20Deletion.html)
 
 ## Buying premium
 Neptune's Pride premium and Galactic Credits can't be bought inside this app, because
@@ -32,13 +36,16 @@ Needs Flutter 3.38.5. Debug builds install as a separate app, "NPA Debug".
 flutter run
 flutter analyze
 flutter test
-node --test test/shop_block_test.mjs test/play_apk_test.mjs
+node --test test/shop_block_test.mjs test/play_apk_test.mjs test/find_game_test.mjs test/publish_policy_test.mjs test/agent_hosts_test.mjs
+cd android; ./gradlew :app:testDebugUnitTest
 ```
 
 - `lib/`: the app. `game_controller.dart` loads the game and injects the Agent, `action_info.dart` lists the Agent's actions with their names and icons, and `widgets/` has the button bar and tray.
+- `android/app/src/main/kotlin/`: attack alerts. `Scan.kt` decides what counts as an attack, and `AttackAlerts.kt` checks games in the background and notifies the player.
 - `assets/`: icons, and the scripts that run inside the game's pages.
 - `art/`: sources for the logo and launcher icons.
-- `tool/`: scripts for the changelog and releases.
+- `tool/`: scripts for the changelog, privacy policy and releases.
+- `site/`: the privacy policy. Releases copy it to the website and fill in its date and link.
 
 `master` is the release candidate. Pushing to `production` builds the app, uploads it to Google Play, and drafts a GitHub release with the APK that Google signed. Changes that players would notice go in `CHANGELOG.md`.
 
