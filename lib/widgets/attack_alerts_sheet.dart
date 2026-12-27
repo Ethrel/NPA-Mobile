@@ -52,14 +52,32 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
   /// Whether [_problem] is solved in Android's settings.
   bool _blocked = false;
 
+  /// Whether Android lets the app keep running in the background.
+  bool _unrestricted = true;
+
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    // The player may be back from changing the battery setting.
+    _lifecycle = AppLifecycleListener(onResume: _checkBattery);
     _load();
   }
 
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkBattery() async {
+    final unrestricted = await widget.alerts.isUnrestricted();
+    if (mounted) setState(() => _unrestricted = unrestricted);
+  }
+
   Future<void> _load() async {
-    final (open, watched) = await (widget.findOpenGame(), widget.alerts.games()).wait;
+    final (open, watched, _) = await (widget.findOpenGame(), widget.alerts.games(), _checkBattery()).wait;
     if (!mounted) return;
     setState(() {
       _open = open;
@@ -146,9 +164,16 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
                 if (game.id != _open?.id) _buildSwitch(game.id, game.name, game),
               if (_problem case final problem?) _text(problem, color: Colors.white),
               if (_blocked) _button('Open notification settings', widget.alerts.openSettings),
-              if (_watched.isNotEmpty)
-                _text('The app checks just after each tick. Android can delay a check, most of all when the battery is low '
-                    "or you haven't opened the app for a few days."),
+              if (_watched.any((game) => !game.stopped))
+                if (_unrestricted)
+                  _text('The app checks just after each tick. Android can still delay a check by several minutes.')
+                else ...[
+                  _text('One more step', size: 16, color: Colors.white, header: true),
+                  _text("Your phone may stop the checks when you're not using the app, so you could miss an attack. To "
+                      "prevent that, set this app's battery use to Unrestricted. If you see the app's info page first, "
+                      'tap Battery.', color: Colors.white),
+                  _button('Open battery settings', widget.alerts.openBatterySettings),
+                ],
             ],
           ],
         ),

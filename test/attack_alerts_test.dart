@@ -13,6 +13,7 @@ void main() {
   late List<Map<String, Object?>> watched;
   late List<MethodCall> calls;
   late bool allowed;
+  late bool unrestricted;
   String? failure;
   var optionsOpened = 0;
 
@@ -20,6 +21,7 @@ void main() {
     watched = [];
     calls = [];
     allowed = true;
+    unrestricted = true;
     failure = null;
     optionsOpened = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -27,6 +29,8 @@ void main() {
       switch (call.method) {
         case 'games':
           return watched;
+        case 'isUnrestricted':
+          return unrestricted;
         case 'requestPermission':
           return allowed;
         case 'turnOn':
@@ -75,6 +79,29 @@ void main() {
     expect(calls.map((call) => call.method), isNot(contains('turnOn')));
     await tester.tap(find.text('Open notification settings'));
     expect(calls.last.method, 'openSettings');
+  });
+
+  testWidgets('asks for unrestricted battery use until it is set', (tester) async {
+    unrestricted = false;
+    await show(tester, game);
+    expect(find.text('Open battery settings'), findsNothing);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Open battery settings'));
+    await tester.tap(find.text('Open battery settings'));
+    expect(calls.last.method, 'openBatterySettings');
+
+    // Goes to Android's settings and back.
+    unrestricted = true;
+    for (final state in [
+      AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, //
+      AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Open battery settings'), findsNothing);
+    expect(find.textContaining('checks just after each tick'), findsOneWidget);
   });
 
   testWidgets('explains why it could not turn on', (tester) async {

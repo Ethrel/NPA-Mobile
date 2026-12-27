@@ -138,7 +138,9 @@ class AttackAlerts(private val context: Context) {
         val intent = PendingIntent.getBroadcast(
             context, 0, Intent(context, AlertReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val next = store.games().mapNotNull { it.nextCheck }.minOrNull() ?: return alarms.cancel(intent)
+        val next = store.games().mapNotNull { it.nextCheck }.minOrNull()
+        AlertJob.keepRepeating(context, next != null)
+        if (next == null) return alarms.cancel(intent)
         // Android may delay an alarm by most of the time until it, so a long wait
         // is made of short ones. It allows about 7 an hour while the phone sleeps.
         val now = System.currentTimeMillis()
@@ -226,17 +228,15 @@ class AttackAlerts(private val context: Context) {
 /** Runs when the alarm goes off, and after a restart or an update, which clear alarms. */
 class AlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val alerts = AttackAlerts(context.applicationContext)
+        // Before anything else, because Android may close the app at any moment,
+        // such as after a backup, and without an alarm the checks would stop.
+        alerts.schedule(wait = AttackAlerts.MAX_WAIT)
         val result = goAsync()
         thread {
             try {
-                val alerts = AttackAlerts(context.applicationContext)
-                if (alerts.isAnyDue()) {
-                    // Tries again later if the job never runs. It sets its own alarm if it does.
-                    alerts.schedule(wait = AttackAlerts.MAX_WAIT)
-                    AlertJob.start(context)
-                } else {
-                    alerts.schedule()
-                }
+                // The job sets its own alarm when it's done.
+                if (alerts.isAnyDue()) AlertJob.start(context) else alerts.schedule()
             } catch (error: Exception) {
                 Log.e("AttackAlerts", "Alarm failed", error)
             } finally {
@@ -268,10 +268,27 @@ class AlertJob : JobService() {
     override fun onStopJob(params: JobParameters) = true
 
     companion object {
+        private const val ONCE = 1
+        private const val REPEATING = 2
+
+        private fun builder(context: Context, id: Int) = JobInfo.Builder(id, ComponentName(context, AlertJob::class.java))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+
+        /**
+         * A backup for the alarm, which is lost if Android closes the app before it
+         * sets the next one. Android repeats this by itself, but not on time.
+         */
+        fun keepRepeating(context: Context, on: Boolean) {
+            val jobs = context.getSystemService(JobScheduler::class.java)
+            if (!on) return jobs.cancel(REPEATING)
+            // Setting it again would restart its wait, or stop it if it's running.
+            if (jobs.getPendingJob(REPEATING) != null) return
+            jobs.schedule(builder(context, REPEATING).setPeriodic(30 * 60_000L).setPersisted(true).build())
+        }
+
         fun start(context: Context) {
             val jobs = context.getSystemService(JobScheduler::class.java)
-            fun job() = JobInfo.Builder(1, ComponentName(context, AlertJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            fun job() = builder(context, ONCE)
             // Only an expedited job can run while the phone sleeps. Android limits
             // them, so fall back to one that may have to wait.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&

@@ -91,6 +91,13 @@ class AttackAlerts {
   /// Opens Android's notification settings for the app.
   Future<void> openSettings() => _channel.invokeMethod('openSettings');
 
+  /// Whether the app's battery use is set to Unrestricted. Without it, some
+  /// phones freeze the app soon after it's closed, which stops the checks.
+  Future<bool> isUnrestricted() async => await _channel.invokeMethod('isUnrestricted') as bool;
+
+  /// Opens Android's battery settings for the app.
+  Future<void> openBatterySettings() => _channel.invokeMethod('openBatterySettings');
+
   /// Throws a [PlatformException] with the code `key` if the game refuses the
   /// key, or another code if it can't be reached.
   Future<void> turnOn(OpenGame game) =>

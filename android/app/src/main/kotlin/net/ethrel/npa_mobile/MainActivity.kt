@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
@@ -67,6 +68,12 @@ class MainActivity : FlutterActivity() {
                 )
                 result.success(null)
             }
+            "isUnrestricted" ->
+                result.success(getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+            "openBatterySettings" -> {
+                openBatterySettings()
+                result.success(null)
+            }
             "games" -> answer(result) { AlertStore(applicationContext).games().map(::describe) }
             "turnOn" -> answer(result) {
                 describe(alerts.turnOn(call.argument("id")!!, call.argument("url")!!, call.argument("key")!!))
@@ -74,6 +81,19 @@ class MainActivity : FlutterActivity() {
             "turnOff" -> answer(result) { alerts.turnOff(call.argument("id")!!) }
             "changeKey" -> answer(result) { alerts.changeKey(call.argument("id")!!, call.argument("key")!!) }
             else -> result.notImplemented()
+        }
+    }
+
+    /** Opens the app's own battery page, or its info page on phones that don't offer that. */
+    private fun openBatterySettings() {
+        val app = Uri.fromParts("package", packageName, null)
+        try {
+            // Android has no public name for this page.
+            startActivity(Intent("android.settings.VIEW_ADVANCED_POWER_USAGE_DETAIL", app))
+        } catch (error: RuntimeException) {
+            // It's missing, or this phone doesn't let apps open it.
+            Log.i("AttackAlerts", "No battery page", error)
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
         }
     }
 
