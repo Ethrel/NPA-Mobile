@@ -5,12 +5,11 @@ it under 500 characters, in plain text. Its number must match `version` in
 `pubspec.yaml`.
 
 ## 1.2.0
-- New attack alerts: get a notification when an enemy carrier heads for one of your stars, even while the app is closed.
-- Turn them on for each game: open the tray and tap Attack alerts.
+- New attack alerts: get a notification when an enemy carrier heads for one of your stars, even while the app is closed. Formal allies don't count.
+- They're off until you turn them on for a game: open the tray and tap Attack alerts. They need an API key, which the app saves on your phone.
 - Tap an alert to open that game.
-- Carriers from formal allies don't set off alerts.
-- Alerts are off until you turn them on. They need an API key from the game's options, which the app then saves on your phone.
-- The privacy policy has been updated. Find it at the bottom of the tray.
+- Fixed Time Machine buttons sometimes having the wrong name.
+- Updated privacy policy. Find it at the bottom of the tray.
 
 ## 1.1.0
 - New button bar: tap the rocket, then pull up the tray to browse or search all of the Agent's actions.

@@ -3,6 +3,9 @@
     // The Agent's "merge all" hotkey: combines the scans from every known API key.
     const mergeAll = () => Mousetrap.trigger("(");
 
+    // How many ticks a cycle has. Not known until the game has loaded.
+    const cycleTicks = () => NP.universe?.galaxy?.config?.prodTicks;
+
     // The Agent keeps its hotkeys private, but turns [[goto:key]] into a button
     // labelled with what the key does. So try every key and read the labels.
     function findHotkeys() {
@@ -13,10 +16,12 @@
                 // Brackets and colons are part of the [[goto:key]] syntax.
                 if ("[]:".includes(key)) continue;
                 const hotkey = modifier + key;
-                const label = Crux.format(`[[goto:${hotkey}]]`, {}).match(/([^<>]+)<\/span>$/)?.[1];
+                // If the Agent started before the game had loaded, it left out the cycle.
+                const label = Crux.format(`[[goto:${hotkey}]]`, {}).match(/([^<>]+)<\/span>$/)?.[1]
+                    ?.replace("undefined ticks", `${cycleTicks() ?? 24} ticks`);
                 if (!label || label.startsWith("Trigger goto")) continue;
                 // The same as a normal step, unless the game is turn based.
-                if (label.includes("Micro-") && !NP.universe.galaxy.turnBased) continue;
+                if (label.includes("Micro-") && !NP.universe?.galaxy?.turnBased) continue;
                 hotkeys.push({ label, hotkey });
             }
         }
@@ -40,6 +45,9 @@
             NP.np.listen(window.NeptunesPride.crux, "order:full_universe", mergeAll);
             mergeAll();
         }
+
+        // The labels depend on the game, so give it time to load.
+        if (!cycleTicks() && attempts < 30) return;
 
         // Tell the app which hotkeys it can offer as buttons.
         const hotkeys = findHotkeys();

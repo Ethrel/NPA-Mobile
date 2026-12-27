@@ -44,7 +44,7 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test
-      - run: node --test test/shop_block_test.mjs test/play_apk_test.mjs test/find_game_test.mjs test/publish_policy_test.mjs test/agent_hosts_test.mjs
+      - run: node --test test/shop_block_test.mjs test/play_apk_test.mjs test/find_game_test.mjs test/npam_inject_test.mjs test/publish_policy_test.mjs test/agent_hosts_test.mjs
 
   # The attack alerts are native code, so Flutter's tests don't cover them.
   android:

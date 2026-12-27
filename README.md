@@ -36,7 +36,7 @@ Needs Flutter 3.38.5. Debug builds install as a separate app, "NPA Debug".
 flutter run
 flutter analyze
 flutter test
-node --test test/shop_block_test.mjs test/play_apk_test.mjs test/find_game_test.mjs test/publish_policy_test.mjs test/agent_hosts_test.mjs
+node --test test/shop_block_test.mjs test/play_apk_test.mjs test/find_game_test.mjs test/npam_inject_test.mjs test/publish_policy_test.mjs test/agent_hosts_test.mjs
 cd android; ./gradlew :app:testDebugUnitTest
 ```
 
