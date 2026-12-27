@@ -113,7 +113,12 @@ class MainActivity : FlutterActivity() {
             runOnUiThread { result.success(value) }
         } catch (error: Exception) {
             Log.w("AttackAlerts", "Request failed", error)
-            runOnUiThread { result.error(if (error is BadKeyException) "key" else "failed", error.message, null) }
+            val code = when (error) {
+                is BadKeyException -> "key"
+                is SignedOutException -> "signedOut"
+                else -> "failed"
+            }
+            runOnUiThread { result.error(code, error.message, null) }
         }
     }
 

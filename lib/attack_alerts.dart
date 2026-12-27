@@ -37,7 +37,8 @@ enum Alert {
   attacks('Attacks', "An enemy carrier heads for one of your stars. Formal allies don't count."),
   productionSoon('Production soon', 'An hour before production. Not in turn-based games.'),
   production('Production', 'Production has happened, and what you have to spend.'),
-  research('Research', 'One of your technologies goes up a level.');
+  research('Research', 'One of your technologies goes up a level.'),
+  messages('Messages', 'Another player writes to you. Uses your game sign-in, so the app asks first.');
 
   const Alert(this.title, this.description);
 
@@ -129,7 +130,8 @@ class AttackAlerts {
   Future<void> turnOn(OpenGame game) =>
       _channel.invokeMethod('turnOn', {'id': game.id, 'url': game.url, 'key': game.key});
 
-  /// Changes which alerts a game has. Throws like [turnOn].
+  /// Changes which alerts a game has. Throws like [turnOn], or with the code
+  /// `signedOut` if it needs the player's sign-in and there is none.
   Future<void> choose(String id, Set<Alert> alerts) =>
       _channel.invokeMethod('choose', {'id': id, 'alerts': [for (final alert in alerts) alert.name]});
 

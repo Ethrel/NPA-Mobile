@@ -1,0 +1,67 @@
+package net.ethrel.npa_mobile
+
+import android.webkit.CookieManager
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+
+/** The game doesn't know who's asking: the player signed out, or their sign-in ended. */
+class SignedOutException : IOException("Not signed in")
+
+/** A conversation in the game's inbox. */
+data class Message(
+    /** The number of the player who started it. */
+    val from: Int,
+    val subject: String,
+    val replies: Int,
+    val isUnread: Boolean,
+    /** When it was started or last replied to. The game's dates sort as text. */
+    val time: String,
+)
+
+/** Reads the game's answer, such as ["message:new_messages", {"messages": [...]}]. */
+fun readMessages(answer: JSONArray): List<Message> {
+    val report = answer.opt(1)
+    if (report == "login_required") throw SignedOutException()
+    val messages = (report as? JSONObject)?.getJSONArray("messages") ?: throw IOException(answer.toString().take(100))
+    return List(messages.length()) {
+        val message = messages.getJSONObject(it)
+        val payload = message.getJSONObject("payload")
+        Message(
+            from = payload.optInt("from_uid", -1),
+            subject = payload.optString("subject"),
+            replies = message.optInt("comment_count"),
+            isUnread = message.optString("status") == "unread",
+            time = message.optString("activity").ifEmpty { message.getString("created") },
+        )
+    }
+}
+
+/** Unread messages and replies since [seen], newest first. None if [seen] is null: that's the first look. */
+fun newMessages(messages: List<Message>, seen: String?): List<Message> =
+    if (seen == null) emptyList() else messages.filter { it.isUnread && it.time > seen }.sortedByDescending { it.time }
+
+/**
+ * The player's sign-in to the game, which the game's page keeps in the app's
+ * browser. Only message alerts use it. It's read each time and never copied
+ * anywhere, and the browser only gives a page's cookies for that page's site.
+ */
+object SignIn {
+    fun cookieFor(url: String): String = browser { it.getCookie(url) } ?: throw SignedOutException()
+
+    /** Keeps a sign-in the game renewed, as the browser would, so the player stays signed in. */
+    fun keep(url: String, cookies: List<String>) {
+        if (cookies.isEmpty()) return
+        browser {
+            for (cookie in cookies) it.setCookie(url, cookie)
+            it.flush()
+        }
+    }
+
+    private fun <T> browser(use: (CookieManager) -> T): T = try {
+        use(CookieManager.getInstance())
+    } catch (error: RuntimeException) {
+        // Android can't start the browser while it's being updated.
+        throw IOException("The browser isn't available", error)
+    }
+}

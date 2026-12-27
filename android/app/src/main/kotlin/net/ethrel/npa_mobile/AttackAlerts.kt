@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -49,8 +50,9 @@ class AttackAlerts(private val context: Context) {
     fun choose(id: String, alerts: Set<Alert>) = synchronized(checking) {
         val game = store.games().firstOrNull { it.id == id } ?: return@synchronized
         val scan = fetch(game.url, id, game.key)
-        announce(game, scan)
-        store.update(id) { if (it?.key == game.key) checked(it.copy(alerts = alerts), scan) else it }
+        val messages = if (Alert.MESSAGES in alerts) fetchMessages(game) else null
+        announce(game, scan, messages)
+        store.update(id) { if (it?.key == game.key) checked(it.copy(alerts = alerts), scan, messages) else it }
         schedule()
     }
 
@@ -89,8 +91,25 @@ class AttackAlerts(private val context: Context) {
         val change: (WatchedGame) -> WatchedGame? = try {
             val scan = fetch(game.url, game.id, game.key)
             NotificationManagerCompat.from(context).cancel(keyTag(game.id), 0)
-            announce(game, scan)
-            ({ if (scan.isOver) null else checked(it, scan) })
+            var signedOut = false
+            val messages = try {
+                if (Alert.MESSAGES in game.alerts && !scan.isOver) fetchMessages(game) else null
+            } catch (_: SignedOutException) {
+                signedOut = true
+                null
+            } catch (error: Exception) {
+                // The other alerts don't depend on it, and the next check looks again.
+                if (error !is IOException && error !is JSONException) throw error
+                Log.w(TAG, "Couldn't read messages for game ${game.id}", error)
+                null
+            }
+            announce(game, scan, messages)
+            if (signedOut) warnAboutSignIn(game)
+            ({ current ->
+                val alerts = if (signedOut) current.alerts - Alert.MESSAGES else current.alerts
+                // With nothing left to tell, there's nothing to check either.
+                if (scan.isOver || alerts.isEmpty()) null else checked(current.copy(alerts = alerts), scan, messages)
+            })
         } catch (error: BadKeyException) {
             Log.w(TAG, "Key refused for game ${game.id}: ${error.message}")
             warnAboutKey(game)
@@ -106,7 +125,7 @@ class AttackAlerts(private val context: Context) {
     }
 
     /** What to remember after [scan], for the alerts the game has. */
-    private fun checked(game: WatchedGame, scan: Scan): WatchedGame {
+    private fun checked(game: WatchedGame, scan: Scan, messages: List<Message>? = null): WatchedGame {
         val now = System.currentTimeMillis()
         fun has(alert: Alert) = alert in game.alerts
         return game.copy(
@@ -115,6 +134,7 @@ class AttackAlerts(private val context: Context) {
             production = if (has(Alert.PRODUCTION)) scan.nextProduction else null,
             warnedFor = if (!has(Alert.PRODUCTION_SOON)) null else if (scan.isProductionSoon) scan.nextProduction else game.warnedFor,
             levels = if (has(Alert.RESEARCH)) scan.levels else emptyMap(),
+            messagesSeen = if (!has(Alert.MESSAGES)) null else if (messages == null) game.messagesSeen else messages.maxOfOrNull { it.time }.orEmpty(),
             nextCheck = delayAfter(scan, game.alerts)?.let { now + it },
             lastCheck = now,
         )
@@ -126,20 +146,50 @@ class AttackAlerts(private val context: Context) {
             .appendQueryParameter("code", key)
             .appendQueryParameter("api_version", "0.1")
             .build()
+        val body = connect(url) { it.inputStream.bufferedReader().use { reader -> reader.readText() } }
+        // An error is a list: ["api:error", "code_not_found_in_game"].
+        val json = JSONTokener(body).nextValue() as? JSONObject
+        if (json == null) {
+            if ("not_found" in body) throw BadKeyException(body.take(100))
+            throw IOException(body.take(100))
+        }
+        return Scan(json.getJSONObject("scanning_data"))
+    }
+
+    /**
+     * Asks for the player's newest messages, as the game's own page does. Asking
+     * doesn't mark them as read. The API key can't do this, so it uses their
+     * sign-in, and only sends it to the site it came from.
+     */
+    private fun fetchMessages(game: WatchedGame): List<Message> {
+        val url = Uri.parse(game.url).buildUpon().path("/game_api/fetch_game_messages").clearQuery().fragment(null).build()
+        val form = Uri.Builder().appendQueryParameter("type", "fetch_game_messages")
+            .appendQueryParameter("group", "game_diplomacy").appendQueryParameter("count", "10").appendQueryParameter("offset", "0")
+            .appendQueryParameter("gameId", game.id).appendQueryParameter("game_number", game.id)
+            .build().encodedQuery!!
+        val cookie = SignIn.cookieFor(url.toString())
+        val body = connect(url, { connection ->
+            connection.setRequestProperty("Cookie", cookie)
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            connection.doOutput = true
+            connection.outputStream.use { it.write(form.toByteArray()) }
+        }) { connection ->
+            SignIn.keep(url.toString(), connection.headerFields.filterKeys { it.equals("Set-Cookie", ignoreCase = true) }.values.flatten())
+            connection.inputStream.bufferedReader().use { it.readText() }
+        }
+        return readMessages(JSONTokener(body).nextValue() as? JSONArray ?: throw IOException("Unexpected answer"))
+    }
+
+    /** Never follows a redirect, so keys and sign-ins can't be passed on to another site. */
+    private fun <T> connect(url: Uri, prepare: (HttpURLConnection) -> Unit = {}, read: (HttpURLConnection) -> T): T {
         val connection = URL(url.toString()).openConnection() as HttpURLConnection
         connection.connectTimeout = TIMEOUT
         connection.readTimeout = TIMEOUT
         connection.instanceFollowRedirects = false
         try {
+            prepare(connection)
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            // An error is a list: ["api:error", "code_not_found_in_game"].
-            val json = JSONTokener(body).nextValue() as? JSONObject
-            if (json == null) {
-                if ("not_found" in body) throw BadKeyException(body.take(100))
-                throw IOException(body.take(100))
-            }
-            return Scan(json.getJSONObject("scanning_data"))
+            return read(connection)
         } finally {
             connection.disconnect()
         }
@@ -161,10 +211,25 @@ class AttackAlerts(private val context: Context) {
     }
 
     /** Tells the player what's new since [game] was last checked. */
-    private fun announce(game: WatchedGame, scan: Scan) {
+    private fun announce(game: WatchedGame, scan: Scan, messages: List<Message>?) {
         if (Alert.ATTACKS in game.alerts) announceAttacks(game, scan, scan.attacks().filter { it.id !in game.known })
         if (Alert.RESEARCH in game.alerts) announceResearch(game, scan, newLevels(game.levels, scan))
         announceProduction(game, scan)
+        if (Alert.MESSAGES in game.alerts && messages != null) announceMessages(game, scan, newMessages(messages, game.messagesSeen))
+    }
+
+    private fun announceMessages(game: WatchedGame, scan: Scan, messages: List<Message>) {
+        if (messages.isEmpty()) return
+        val only = messages.singleOrNull()
+        val title = when {
+            only == null -> "${messages.size} new messages"
+            only.replies > 0 -> "New reply"
+            else -> "New message from ${scan.playerName(only.from)}"
+        }
+        val lines = messages.map {
+            if (only != null) it.subject else if (it.replies > 0) "Reply: ${it.subject}" else "${scan.playerName(it.from)}: ${it.subject}"
+        }
+        notify("${game.id}@messages@${System.currentTimeMillis()}", game, title, lines, if (only == null) "New messages" else "New message", Channel.MESSAGES)
     }
 
     private fun announceProduction(game: WatchedGame, scan: Scan) {
@@ -218,6 +283,12 @@ class AttackAlerts(private val context: Context) {
         "Alerts have stopped",
     )
 
+    private fun warnAboutSignIn(game: WatchedGame) = notify(
+        "${game.id}@signin", game, "Message alerts are off",
+        listOf("You're signed out of Neptune's Pride. Sign in, then turn them on again."),
+        "Message alerts are off", Channel.MESSAGES,
+    )
+
     private fun keyTag(id: String) = "$id!key"
 
     /** [publicTitle] is what a locked phone shows, if it's set to hide sensitive content. */
@@ -253,6 +324,7 @@ class AttackAlerts(private val context: Context) {
         ATTACKS("attacks", "Attacks", NotificationManagerCompat.IMPORTANCE_HIGH),
         PRODUCTION("production", "Production", NotificationManagerCompat.IMPORTANCE_DEFAULT),
         RESEARCH("research", "Research", NotificationManagerCompat.IMPORTANCE_DEFAULT),
+        MESSAGES("messages", "Messages", NotificationManagerCompat.IMPORTANCE_HIGH),
     }
 
     companion object {

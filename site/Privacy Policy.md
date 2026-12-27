@@ -11,6 +11,7 @@ It applies to every version of the app. Where something only applies from a cert
 - **I don't receive your game account, your messages, your API keys or anything you do in the app.** The app has no ads and no tracking of its own, and I don't run a server for it.
 - The app opens the Neptune's Pride website and adds the Neptune's Pride Agent to it. Those are run by other people, who do receive data when you use them.
 - Alerts are off by default, and while they're off they save nothing. If you turn them on for a game, the app saves that game's API key on your phone and sends it only to Neptune's Pride. Turning alerts off deletes it from the alerts feature.
+- **Message alerts use your Neptune's Pride sign-in.** They're a separate choice, off by default, and the app asks you first. No other alerts use it.
 
 ## What the app keeps on your phone
 
@@ -35,10 +36,11 @@ It applies to every version of the app. Where something only applies from a cert
 - For attack alerts: which attacks you've already been told about.
 - For production alerts: when the next production is, and which one you've been warned about.
 - For research alerts: your technology levels.
+- For message alerts: when your newest message arrived. The messages themselves aren't saved.
 
 ## Alerts
 
-Alerts were added in version 1.2.0. Older versions don't have them. They can tell you about attacks, production and research. They're optional, and you turn them on separately for each game and choose which ones you want. They need an API key, which lets the app see the game as you do.
+Alerts were added in version 1.2.0. Older versions don't have them. They can tell you about attacks, production and research, and from version 1.3.0, messages from other players. They're optional, and you turn them on separately for each game and choose which ones you want. They need an API key, which lets the app see the game as you do.
 
 While they're on, the app checks the game in the background, even when it's closed. How often depends on the game:
 
@@ -52,7 +54,22 @@ If a check fails, the app tries again after about 10 minutes. If you're offline,
 
 Each time, the app sends the game's ID and your API key to Neptune's Pride (np.ironhelmet.com) over an encrypted connection. The alerts feature doesn't send them to me or anyone else.
 
-Notifications can show star names, other players' in-game names, ship counts, your credits and your technology levels. If your phone hides sensitive content on the lock screen, only the game's name and a short title show there.
+### Message alerts and your sign-in
+
+Message alerts were added in version 1.3.0. Your API key can't see messages, so these alerts use your Neptune's Pride sign-in instead. That's the cookie the game's website keeps in the app so that you stay signed in. It's more powerful than an API key: a key can only look at a game, but a sign-in can do anything you can do in the game.
+
+The app asks you before it turns message alerts on for a game. While they're on:
+
+- Each check also asks Neptune's Pride for the newest messages in that game, and sends your sign-in with the request. It isn't sent to me or anyone else.
+- The app reads your sign-in from its browser each time and doesn't make another copy of it. If Neptune's Pride renews it, the app's browser keeps the new one, as it does when you play.
+- The answer includes what the messages say. The app uses the sender's name and the subject for the notification, and saves only when the newest message arrived.
+- The app doesn't mark messages as read, send messages or do anything else with your sign-in.
+
+If you sign out, message alerts turn themselves off and tell you.
+
+### What notifications show
+
+Notifications can show star names, other players' in-game names, ship counts, your credits, your technology levels and the subjects of messages. If your phone hides sensitive content on the lock screen, only the game's name and a short title show there.
 
 The Agent handles API keys separately. See "Neptune's Pride Agent" below.
 

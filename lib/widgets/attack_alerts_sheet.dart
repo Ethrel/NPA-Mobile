@@ -96,7 +96,32 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
         return true;
       });
 
-  Future<void> _choose(WatchedGame game, Alert alert, bool on) {
+  /// Asks before alerts may use the player's sign-in, each time it's turned on.
+  Future<bool> _allowSignIn() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Let message alerts use your sign-in?'),
+          content: const SingleChildScrollView(
+            child: Text("An API key can't see messages. To check for new ones while it's closed, the app has to use your "
+                "Neptune's Pride sign-in, which it already keeps so that you stay signed in.\n\n"
+                "A sign-in can do anything you can do in the game. Message alerts only use it to ask for your newest "
+                "messages, and send it only to Neptune's Pride. They don't copy it, mark messages as read or save what "
+                'they say.\n\n'
+                'You can turn this off at any time. The other alerts never use your sign-in.'),
+          ),
+          actions: [
+            TextButton(onPressed: () => openPrivacyPolicy(context), child: const Text('Privacy policy')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Allow')),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _choose(WatchedGame game, Alert alert, bool on) async {
+    if (alert == Alert.messages && on && !await _allowSignIn()) return;
+    if (!mounted) return;
     final alerts = {...game.alerts};
     on ? alerts.add(alert) : alerts.remove(alert);
     // With nothing left to tell, there's nothing to check either.
@@ -124,9 +149,11 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
         blocked = true;
       }
     } on PlatformException catch (error) {
-      problem = error.code == 'key'
-          ? "Your API key no longer works. Make a new one in the game's options, then try again."
-          : "Couldn't reach the game. Check your connection and try again.";
+      problem = switch (error.code) {
+        'key' => "Your API key no longer works. Make a new one in the game's options, then try again.",
+        'signedOut' => "You're signed out of Neptune's Pride. Sign in, then try again.",
+        _ => "Couldn't reach the game. Check your connection and try again.",
+      };
     }
     final watched = await widget.alerts.games();
     if (!mounted) return;

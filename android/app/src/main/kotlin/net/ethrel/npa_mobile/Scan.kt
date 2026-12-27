@@ -24,6 +24,9 @@ enum class Alert(val id: String) {
     PRODUCTION_SOON("productionSoon"),
     PRODUCTION("production"),
     RESEARCH("research"),
+
+    /** The only one that uses the player's sign-in. The app asks before it turns this on. */
+    MESSAGES("messages"),
 }
 
 /** The player's technologies, by the names or numbers the game uses. */
@@ -82,6 +85,8 @@ class Scan(private val data: JSONObject) {
     /** Milliseconds until [ticks] ticks from now. Zero or less if it's due. */
     fun millisUntil(ticks: Int): Long = ((ticks - either("tickFragment", "tick_fragment")) * tickMillis).toLong()
 
+    fun playerName(id: Int): String = players.optJSONObject(id.toString())?.optString("alias").orEmpty().ifEmpty { "Unknown" }
+
     fun shows(carrier: String) = carriers.has(carrier)
 
     /** Every enemy carrier whose next stop is the player's star, soonest first. */
@@ -104,7 +109,7 @@ class Scan(private val data: JSONObject) {
             carrier = id,
             star = starId,
             starName = star.optString("n"),
-            attacker = players.optJSONObject(owner.toString())?.optString("alias").orEmpty().ifEmpty { "Unknown" },
+            attacker = playerName(owner),
             ships = if (carrier.has("st")) carrier.optInt("st") else null,
             ticks = order.optInt(0) + flight.coerceAtLeast(1),
         )

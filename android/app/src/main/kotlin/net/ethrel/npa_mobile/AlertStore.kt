@@ -26,12 +26,14 @@ data class WatchedGame(
     val warnedFor: Int? = null,
     /** The player's technology levels. */
     val levels: Map<String, Int> = emptyMap(),
+    /** The time of the newest message the app has seen. */
+    val messagesSeen: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("url", url).put("key", key).put("name", name)
         .put("known", JSONObject(known)).put("nextCheck", nextCheck).put("lastCheck", lastCheck)
         .put("alerts", JSONArray(alerts.map { it.id })).put("production", production).put("warnedFor", warnedFor)
-        .put("levels", JSONObject(levels))
+        .put("levels", JSONObject(levels)).put("messagesSeen", messagesSeen)
 
     companion object {
         fun fromJson(id: String, json: JSONObject): WatchedGame {
@@ -44,6 +46,7 @@ data class WatchedGame(
                 id, json.getString("url"), json.getString("key"), json.getString("name"),
                 numbers("known"), time("nextCheck"), time("lastCheck"),
                 Alert.entries.filter { it.id in chosen }.toSet(), number("production"), number("warnedFor"), numbers("levels"),
+                if (json.has("messagesSeen")) json.getString("messagesSeen") else null,
             )
         }
     }

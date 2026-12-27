@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// Raise it when a change to the policy affects what happens to players' data,
 /// to tell them about it once after they update.
-const int policyVersion = 1;
+const int policyVersion = 2;
 
 const String policyUrl = 'https://ethrel.github.io/NPA-Mobile/Privacy%20Policy.html';
 
@@ -26,8 +26,8 @@ Future<void> showPolicyNotice(BuildContext context) => showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('The privacy policy has changed'),
-        content: const Text('It now describes exactly what this app keeps on your phone and who receives data when you '
-            'play. It also covers game alerts, which are new and stay off until you turn them on.'),
+        content: const Text("It now covers message alerts, which are new. They use your Neptune's Pride sign-in to check "
+            'for messages while the app is closed. They stay off until you choose them, and the app asks you first.'),
         actions: [
           TextButton(onPressed: () => openPrivacyPolicy(context), child: const Text('Read the policy')),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),

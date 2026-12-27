@@ -104,6 +104,37 @@ void main() {
     expect(find.text('Off'), findsOneWidget);
   });
 
+  testWidgets('asks before using the sign-in for messages', (tester) async {
+    await show(tester, game);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    Future<void> answer(String button) async {
+      await tester.ensureVisible(find.text('Messages'));
+      await tester.tap(find.text('Messages'));
+      await tester.pumpAndSettle();
+      expect(find.text('Let message alerts use your sign-in?'), findsOneWidget);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    await answer('Not now');
+    expect(calls.map((call) => call.method), isNot(contains('choose')));
+
+    failure = 'signedOut';
+    await answer('Allow');
+    expect(find.textContaining("You're signed out"), findsOneWidget);
+
+    failure = null;
+    await answer('Allow');
+    expect(calls.lastWhere((call) => call.method == 'choose').arguments, {'id': '9', 'alerts': ['attacks', 'messages']});
+
+    // Turning it off needs no question.
+    await tester.ensureVisible(find.text('Messages'));
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+    expect(calls.lastWhere((call) => call.method == 'choose').arguments, {'id': '9', 'alerts': ['attacks']});
+  });
+
   testWidgets("doesn't turn on without permission", (tester) async {
     allowed = false;
     await show(tester, game);

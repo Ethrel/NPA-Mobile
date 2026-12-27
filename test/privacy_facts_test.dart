@@ -15,6 +15,7 @@ const hosts = {'np.ironhelmet.com', 'bitbucket.org', 'ethrel.github.io'};
 const settings = {'lastVisitedURI', 'npaInjectURI', 'labelsVisible', 'pinnedActions', 'policyVersion'};
 const alertFields = {
   'url', 'key', 'name', 'known', 'nextCheck', 'lastCheck', 'alerts', 'production', 'warnedFor', 'levels', //
+  'messagesSeen',
 };
 
 const reason = 'Check the privacy policy (site/Privacy Policy.md), then update this list.';
@@ -76,6 +77,15 @@ void main() {
     expect(policy, contains('Which alerts you chose'));
     expect(policy, contains('when the next production is'));
     expect(policy, contains('your technology levels'));
+    expect(policy, contains('when your newest message arrived'));
+  });
+
+  test('only message alerts use the sign-in', () {
+    // Reading it anywhere else needs the policy and the app's question to say so.
+    expect('CookieManager'.allMatches(code()), hasLength(3), reason: reason);
+    expect('SignIn.cookieFor'.allMatches(code()), hasLength(1), reason: reason);
+    expect(read('$kotlin/AttackAlerts.kt'), contains('instanceFollowRedirects = false'), reason: reason);
+    expect(policy, contains('Message alerts use your Neptune\'s Pride sign-in'));
   });
 
   test('backups', () {
