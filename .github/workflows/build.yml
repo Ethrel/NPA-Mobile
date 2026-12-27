@@ -116,3 +116,40 @@ jobs:
             gh release create "v$version" --draft --target "$GITHUB_SHA" \
               --title "$version (build $GITHUB_RUN_NUMBER)" --notes-file notes/github.md
           fi
+
+  # Adds the APK that Google signed to the draft, for players without Google Play.
+  # A job of its own, so a retry doesn't upload the bundle to Google Play again.
+  apk:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # To add the APK to the draft.
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: Release notes
+          path: notes
+
+      - name: Add the APK to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+          PACKAGE: net.ethrel.npa_mobile
+          # The app signing key, which Google holds. Not the upload key.
+          CERTIFICATE: 9015c2cd0080a462c837a30fb64310c948ce3f14e90bfcd562f17c2c4a8800c5
+        run: |
+          version=$(cat notes/version)
+          apk="npa-mobile-$version.apk"
+          node tool/play_apk.mjs "$PACKAGE" "$GITHUB_RUN_NUMBER" "$CERTIFICATE" "$apk"
+          bash tool/check_apk.sh "$apk" "$PACKAGE" "$GITHUB_RUN_NUMBER" "$version" "$CERTIFICATE"
+
+          # Checked last, as Google can take a while and a published release must not change.
+          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft)" != true ]; then
+            echo "::error::Release v$version isn't a draft, so the APK wasn't added."
+            exit 1
+          fi
+          gh release upload "v$version" "$apk" --clobber

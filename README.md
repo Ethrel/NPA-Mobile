@@ -32,15 +32,15 @@ Needs Flutter 3.38.5. Debug builds install as a separate app, "NPA Debug".
 flutter run
 flutter analyze
 flutter test
-node --test test/shop_block_test.mjs
+node --test test/shop_block_test.mjs test/play_apk_test.mjs
 ```
 
 - `lib/`: the app. `game_controller.dart` loads the game and injects the Agent, `action_info.dart` lists the Agent's actions with their names and icons, and `widgets/` has the button bar and tray.
 - `assets/`: icons, and the scripts that run inside the game's pages.
 - `art/`: sources for the logo and launcher icons.
-- `tool/`: scripts for the changelog and release notes.
+- `tool/`: scripts for the changelog and releases.
 
-`master` is the release candidate. Pushing to `production` builds the app and uploads it to Google Play. Changes that players would notice go in `CHANGELOG.md`.
+`master` is the release candidate. Pushing to `production` builds the app, uploads it to Google Play, and drafts a GitHub release with the APK that Google signed. Changes that players would notice go in `CHANGELOG.md`.
 
 # Credits
 The swords and explosion icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
