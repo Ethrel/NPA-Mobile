@@ -161,8 +161,8 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
             _text('Alerts', size: 20, color: Colors.white, header: true),
             _text('Get a notification when something happens in your game, even while the app is closed.'),
             _text("While alerts are on, the app saves the game's API key on this phone and uses it to check the game in the "
-                "background. Alerts send it only to Neptune's Pride. The Agent handles keys separately. While alerts are "
-                "off, they save nothing."),
+                "background. Alerts send it only to Neptune's Pride. While alerts are off, they save nothing."),
+            _text("Separately, the Agent sends API keys to its own server, whether or not you use alerts."),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
