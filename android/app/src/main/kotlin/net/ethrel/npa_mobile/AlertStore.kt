@@ -2,11 +2,12 @@ package net.ethrel.npa_mobile
 
 import android.content.Context
 import android.util.AtomicFile
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
 
-/** A game with attack alerts turned on. */
+/** A game with alerts turned on. Each kind of alert only saves what it needs. */
 data class WatchedGame(
     val id: String,
     /** The game's page, to open from an alert. */
@@ -18,18 +19,31 @@ data class WatchedGame(
     /** When to check next, or null if the key stopped working. */
     val nextCheck: Long? = 0,
     val lastCheck: Long? = null,
+    val alerts: Set<Alert> = setOf(Alert.ATTACKS),
+    /** The tick of the next production. */
+    val production: Int? = null,
+    /** The tick of the last production the player was warned about. */
+    val warnedFor: Int? = null,
+    /** The player's technology levels. */
+    val levels: Map<String, Int> = emptyMap(),
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("url", url).put("key", key).put("name", name)
         .put("known", JSONObject(known)).put("nextCheck", nextCheck).put("lastCheck", lastCheck)
+        .put("alerts", JSONArray(alerts.map { it.id })).put("production", production).put("warnedFor", warnedFor)
+        .put("levels", JSONObject(levels))
 
     companion object {
         fun fromJson(id: String, json: JSONObject): WatchedGame {
-            val known = json.getJSONObject("known")
+            fun numbers(name: String) =
+                json.optJSONObject(name)?.let { it.keys().asSequence().associateWith(it::getInt) }.orEmpty()
+            fun number(name: String) = if (json.has(name)) json.getInt(name) else null
+            val chosen = json.optJSONArray("alerts")?.let { ids -> List(ids.length(), ids::getString) } ?: listOf(Alert.ATTACKS.id)
             fun time(name: String) = if (json.has(name)) json.getLong(name) else null
             return WatchedGame(
                 id, json.getString("url"), json.getString("key"), json.getString("name"),
-                known.keys().asSequence().associateWith(known::getInt), time("nextCheck"), time("lastCheck"),
+                numbers("known"), time("nextCheck"), time("lastCheck"),
+                Alert.entries.filter { it.id in chosen }.toSet(), number("production"), number("warnedFor"), numbers("levels"),
             )
         }
     }

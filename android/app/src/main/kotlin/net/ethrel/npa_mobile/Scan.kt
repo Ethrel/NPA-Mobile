@@ -18,6 +18,22 @@ data class Attack(
     val id get() = "$carrier>$star"
 }
 
+/** What the player can choose to be told about. The names are saved, and shared with attack_alerts.dart. */
+enum class Alert(val id: String) {
+    ATTACKS("attacks"),
+    PRODUCTION_SOON("productionSoon"),
+    PRODUCTION("production"),
+    RESEARCH("research"),
+}
+
+/** The player's technologies, by the names or numbers the game uses. */
+private val technologies = mapOf(
+    "0" to "Banking", "1" to "Experimentation", "2" to "Manufacturing", "3" to "Range",
+    "4" to "Scanning", "5" to "Weapons", "6" to "Terraforming",
+    "banking" to "Banking", "research" to "Experimentation", "manufacturing" to "Manufacturing", "propulsion" to "Range",
+    "scanning" to "Scanning", "weapons" to "Weapons", "terraforming" to "Terraforming",
+)
+
 /** What the game's API says one player can see. */
 class Scan(private val data: JSONObject) {
     private val stars = data.getJSONObject("stars")
@@ -38,6 +54,30 @@ class Scan(private val data: JSONObject) {
 
     private fun flag(vararg names: String) =
         names.any { data.optBoolean(it) || data.optDouble(it, 0.0) != 0.0 }
+
+    private val player = players.optJSONObject(me.toString())
+
+    /** The credits the player has to spend, if the scan shows them. */
+    val cash = player?.optInt("cash", -1)?.takeIf { it >= 0 }
+
+    /** The level of each of the player's technologies. */
+    val levels: Map<String, Int> = player?.optJSONObject("tech")?.let { tech ->
+        tech.keys().asSequence().associateWith { tech.getJSONObject(it).optInt("level") }
+    }.orEmpty()
+
+    /** What the player's scientists are working on. */
+    val researching = player?.optString("researching")?.let(technologies::get)
+
+    /** The tick of the next production, or null if the scan doesn't show it. */
+    val nextProduction: Int? = either("productionRate", "production_rate").toInt().takeIf { it > 0 }
+        ?.let { tick + it - either("productionCounter", "production_counter").toInt() }
+
+    /** Milliseconds until production, or null if it can't be known, as in turn-based games. */
+    val millisUntilProduction: Long?
+        get() = if (isRunning && !isOver && !isTurnBased) nextProduction?.let { millisUntil(it - tick) } else null
+
+    /** Whether production is at most an hour away. */
+    val isProductionSoon get() = millisUntilProduction?.let { it in 1..WARNING } ?: false
 
     /** Milliseconds until [ticks] ticks from now. Zero or less if it's due. */
     fun millisUntil(ticks: Int): Long = ((ticks - either("tickFragment", "tick_fragment")) * tickMillis).toLong()
@@ -91,10 +131,25 @@ fun remember(known: KnownAttacks, scan: Scan, attacks: List<Attack>): KnownAttac
     known.filter { (id, lands) -> !scan.shows(id.substringBefore('>')) && lands > scan.tick } +
         attacks.associate { it.id to scan.tick + it.ticks }
 
+/** The technologies that went up since their levels were [known], with their new levels. None if nothing was known. */
+fun newLevels(known: Map<String, Int>, scan: Scan): List<Pair<String, Int>> =
+    scan.levels.filter { (id, level) -> level > (known[id] ?: level) }.map { (id, level) -> (technologies[id] ?: "Technology") to level }
+
 private const val MINUTE = 60_000L
 
+/** An hour, and a little more because alarms can be early. */
+private const val WARNING = 61 * MINUTE
+
 /** How long to wait before the next check, or null if the game is over. */
-fun delayAfter(scan: Scan): Long? = when {
+fun delayAfter(scan: Scan, alerts: Set<Alert> = emptySet()): Long? {
+    val delay = usualDelay(scan) ?: return null
+    if (Alert.PRODUCTION_SOON !in alerts) return delay
+    // Ticks can be longer than an hour, so the warning may need a check of its own.
+    val warning = scan.millisUntilProduction?.takeIf { it > WARNING } ?: return delay
+    return minOf(delay, warning - 60 * MINUTE)
+}
+
+private fun usualDelay(scan: Scan): Long? = when {
     scan.isOver -> null
     !scan.isRunning -> 60 * MINUTE
     // A turn can end early, once everyone has submitted it.

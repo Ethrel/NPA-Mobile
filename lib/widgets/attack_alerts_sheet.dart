@@ -6,7 +6,7 @@ import '../game_controller.dart';
 import '../privacy_policy.dart';
 import 'bar_style.dart';
 
-/// Shows the attack alert settings over the game.
+/// Shows the alert settings over the game.
 Future<void> showAttackAlerts(BuildContext context, {required AttackAlerts alerts, required GameController game}) =>
     showModalBottomSheet(
       context: context,
@@ -23,7 +23,7 @@ Future<void> showAttackAlerts(BuildContext context, {required AttackAlerts alert
       ),
     );
 
-/// Turns attack alerts on and off for the open game, and off for others.
+/// Turns alerts on and off for the open game, and chooses which ones each game has.
 class AttackAlertsSheet extends StatefulWidget {
   const AttackAlertsSheet({
     super.key,
@@ -86,7 +86,31 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
     });
   }
 
-  Future<void> _turn(String id, bool on) async {
+  Future<void> _turn(String id, bool on) => _change(() async {
+        if (!on) {
+          await widget.alerts.turnOff(id);
+          return true;
+        }
+        if (!await widget.alerts.requestPermission()) return false;
+        await widget.alerts.turnOn(_open!);
+        return true;
+      });
+
+  Future<void> _choose(WatchedGame game, Alert alert, bool on) {
+    final alerts = {...game.alerts};
+    on ? alerts.add(alert) : alerts.remove(alert);
+    // With nothing left to tell, there's nothing to check either.
+    if (alerts.isEmpty) return _turn(game.id, false);
+    return _change(() async {
+      if (on && !await widget.alerts.requestPermission()) return false;
+      await widget.alerts.choose(game.id, alerts);
+      return true;
+    });
+  }
+
+  /// Makes a [change], which returns false if notifications aren't allowed, and
+  /// shows how it went.
+  Future<void> _change(Future<bool> Function() change) async {
     setState(() {
       _busy = true;
       _problem = null;
@@ -95,11 +119,7 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
     String? problem;
     var blocked = false;
     try {
-      if (!on) {
-        await widget.alerts.turnOff(id);
-      } else if (await widget.alerts.requestPermission()) {
-        await widget.alerts.turnOn(_open!);
-      } else {
+      if (!await change()) {
         problem = 'Notifications are turned off for this app.';
         blocked = true;
       }
@@ -138,9 +158,8 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _text('Attack alerts', size: 20, color: Colors.white, header: true),
-            _text("Get a notification when an enemy carrier heads for one of your stars, even while the app is closed. "
-                "Carriers from formal allies don't count."),
+            _text('Alerts', size: 20, color: Colors.white, header: true),
+            _text('Get a notification when something happens in your game, even while the app is closed.'),
             _text("While alerts are on, the app saves the game's API key on this phone and uses it to check the game in the "
                 "background. Alerts send it only to Neptune's Pride. The Agent handles keys separately. While alerts are "
                 "off, they save nothing."),
@@ -161,7 +180,10 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
             else ...[
               ..._buildOpenGame(),
               for (final game in _watched)
-                if (game.id != _open?.id) _buildSwitch(game.id, game.name, game),
+                if (game.id != _open?.id) ...[
+                  _buildSwitch(game.id, game.name, game),
+                  ..._buildChoices(game),
+                ],
               if (_problem case final problem?) _text(problem, color: Colors.white),
               if (_blocked) _button('Open notification settings', widget.alerts.openSettings),
               if (_watched.any((game) => !game.stopped))
@@ -169,9 +191,9 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
                   _text('The app checks just after each tick. Android can still delay a check by several minutes.')
                 else ...[
                   _text('One more step', size: 16, color: Colors.white, header: true),
-                  _text("Your phone may stop the checks when you're not using the app, so you could miss an attack. To "
-                      "prevent that, set this app's battery use to Unrestricted. If you see the app's info page first, "
-                      'tap Battery.', color: Colors.white),
+                  _text("Your phone may stop the checks when you're not using the app, so you could miss an alert. To "
+                      "prevent that, set this app's battery use to Unrestricted. You may need to tap Battery or "
+                      'Allow background usage to find it.', color: Colors.white),
                   _button('Open battery settings', widget.alerts.openBatterySettings),
                 ],
             ],
@@ -197,6 +219,7 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
     }
     return [
       _buildSwitch(open.id, open.name, watched),
+      if (watched != null) ..._buildChoices(watched),
       if (watched != null && watched.stopped) ...[
         _text("To start again, make a new key: in the game's options, find API and tap Generate.", color: Colors.white),
         _button("Open the game's options", widget.onOpenOptions),
@@ -211,6 +234,24 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
         title: Text(name, style: const TextStyle(color: Colors.white)),
         subtitle: Text(watched == null ? 'Off' : _status(watched), style: const TextStyle(color: mutedColor)),
       );
+
+  /// Which alerts [game] has.
+  List<Widget> _buildChoices(WatchedGame game) => [
+        if (!game.stopped)
+          for (final alert in Alert.values)
+            CheckboxListTile(
+              value: game.alerts.contains(alert),
+              onChanged: _busy ? null : (on) => _choose(game, alert, on!),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: const EdgeInsets.only(left: 16, right: 16),
+              dense: true,
+              activeColor: accentColor,
+              checkColor: Colors.white,
+              side: const BorderSide(color: mutedColor, width: 2),
+              title: Text(alert.title, style: const TextStyle(color: Colors.white, fontSize: 14)),
+              subtitle: Text(alert.description, style: const TextStyle(color: mutedColor, fontSize: 13)),
+            ),
+      ];
 
   Widget _text(String text, {double size = 14, Color color = mutedColor, bool header = false}) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

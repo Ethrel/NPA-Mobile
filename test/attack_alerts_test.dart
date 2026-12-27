@@ -36,8 +36,11 @@ void main() {
         case 'turnOn':
           if (failure case final code?) throw PlatformException(code: code);
           watched = [
-            {'id': '9', 'url': game.url, 'name': 'Mu Test', 'lastCheck': DateTime.now().millisecondsSinceEpoch, 'stopped': false},
+            {'id': '9', 'url': game.url, 'name': 'Mu Test', 'lastCheck': DateTime.now().millisecondsSinceEpoch, 'stopped': false, 'alerts': ['attacks']},
           ];
+        case 'choose':
+          if (failure case final code?) throw PlatformException(code: code);
+          watched = [{...watched.single, 'alerts': (call.arguments as Map)['alerts'] as List}];
         case 'turnOff':
           watched = [];
       }
@@ -68,6 +71,36 @@ void main() {
 
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
+    expect(find.text('Off'), findsOneWidget);
+  });
+
+  testWidgets('chooses what to be told about', (tester) async {
+    await show(tester, game);
+    expect(find.byType(CheckboxListTile), findsNothing);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    Future<void> tap(String title) async {
+      await tester.ensureVisible(find.text(title));
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    bool isOn(String title) => tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, title)).value!;
+    expect([isOn('Attacks'), isOn('Production soon')], [true, false]);
+    await tap('Production soon');
+    expect(calls.lastWhere((call) => call.method == 'choose').arguments, {'id': '9', 'alerts': ['attacks', 'productionSoon']});
+    expect(isOn('Production soon'), isTrue);
+
+    failure = 'failed';
+    await tap('Research');
+    expect(isOn('Research'), isFalse);
+    expect(find.textContaining("Couldn't reach the game"), findsOneWidget);
+    failure = null;
+
+    // Without any left, the game's alerts turn off.
+    await tap('Attacks');
+    await tap('Production soon');
+    expect(calls.map((call) => call.method), contains('turnOff'));
     expect(find.text('Off'), findsOneWidget);
   });
 
@@ -125,7 +158,7 @@ void main() {
 
   testWidgets('says when a key has stopped working', (tester) async {
     watched = [
-      {'id': '9', 'url': game.url, 'name': 'Mu Test', 'lastCheck': null, 'stopped': true},
+      {'id': '9', 'url': game.url, 'name': 'Mu Test', 'lastCheck': null, 'stopped': true, 'alerts': ['attacks']},
     ];
     await show(tester, const OpenGame(id: '9', url: '', name: 'Mu Test'));
     expect(find.textContaining('Stopped'), findsOneWidget);
@@ -134,7 +167,7 @@ void main() {
 
   testWidgets('lists other games outside a game', (tester) async {
     watched = [
-      {'id': '7', 'url': 'https://np.ironhelmet.com/game/7', 'name': 'Other', 'lastCheck': null, 'stopped': false},
+      {'id': '7', 'url': 'https://np.ironhelmet.com/game/7', 'name': 'Other', 'lastCheck': null, 'stopped': false, 'alerts': ['attacks']},
     ];
     await show(tester, null);
     expect(find.text('Open a game to turn on its alerts.'), findsOneWidget);
@@ -151,7 +184,7 @@ void main() {
     final alerts = AttackAlerts(onOpen: (_) {});
     expect(await alerts.areOnFor(game.url), isFalse);
     watched = [
-      {'id': '9', 'url': game.url, 'name': 'Mu Test', 'lastCheck': null, 'stopped': false},
+      {'id': '9', 'url': game.url, 'name': 'Mu Test', 'lastCheck': null, 'stopped': false, 'alerts': ['attacks']},
     ];
     expect(await alerts.areOnFor('${game.url}#inbox'), isTrue);
     expect(await alerts.areOnFor('https://np.ironhelmet.com/game/7'), isFalse);

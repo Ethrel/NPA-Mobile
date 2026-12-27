@@ -10,7 +10,7 @@ This is simply a glue project, glueing the two together. The app downloads the l
 # A Quick Note on Privacy
 This project does not and will not send your personal information to its developer. It is mostly a pass-through for Neptune's Pride, acting as essentially a glorified web browser.
 
-Attack alerts are the one exception to "pass-through", and they're off until you turn them on for a game. The app then keeps that game's API key on your phone, and uses it to check the game in the background. Alerts send the key only to Neptune's Pride itself; the Agent handles keys separately, and sends them to its own server whether or not you use alerts. While alerts are off for every game, the app saves none of this, and turning them off deletes it.
+Alerts are the one exception to "pass-through", and they're off until you turn them on for a game. The app then keeps that game's API key on your phone, and uses it to check the game in the background. Alerts send the key only to Neptune's Pride itself; the Agent handles keys separately, and sends them to its own server whether or not you use alerts. While alerts are off for every game, the app saves none of this, and turning them off deletes it.
 
 As in any browser, the game's website and the Agent keep their own data in the app, such as your sign-in and the Agent's list of API keys.
 
@@ -41,7 +41,7 @@ cd android; ./gradlew :app:testDebugUnitTest
 ```
 
 - `lib/`: the app. `game_controller.dart` loads the game and injects the Agent, `action_info.dart` lists the Agent's actions with their names and icons, and `widgets/` has the button bar and tray.
-- `android/app/src/main/kotlin/`: attack alerts. `Scan.kt` decides what counts as an attack, and `AttackAlerts.kt` checks games in the background and notifies the player.
+- `android/app/src/main/kotlin/`: alerts. `Scan.kt` works out what's happening in a game, and `AttackAlerts.kt` checks games in the background and notifies the player.
 - `assets/`: icons, and the scripts that run inside the game's pages.
 - `art/`: sources for the logo and launcher icons.
 - `tool/`: scripts for the changelog, privacy policy and releases.

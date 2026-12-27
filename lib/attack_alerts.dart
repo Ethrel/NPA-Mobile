@@ -32,9 +32,29 @@ class OpenGame {
   final bool hasApi;
 }
 
+/// What the player can choose to be told about. Keep the names in step with Scan.kt.
+enum Alert {
+  attacks('Attacks', "An enemy carrier heads for one of your stars. Formal allies don't count."),
+  productionSoon('Production soon', 'An hour before production. Not in turn-based games.'),
+  production('Production', 'Production has happened, and what you have to spend.'),
+  research('Research', 'One of your technologies goes up a level.');
+
+  const Alert(this.title, this.description);
+
+  final String title;
+  final String description;
+}
+
 /// A game with alerts turned on.
 class WatchedGame {
-  const WatchedGame({required this.id, required this.url, required this.name, this.lastCheck, this.stopped = false});
+  const WatchedGame({
+    required this.id,
+    required this.url,
+    required this.name,
+    this.lastCheck,
+    this.stopped = false,
+    this.alerts = const {Alert.attacks},
+  });
 
   WatchedGame.fromMap(Map<Object?, Object?> map)
       : id = map['id']! as String,
@@ -44,7 +64,11 @@ class WatchedGame {
           final int time => DateTime.fromMillisecondsSinceEpoch(time),
           _ => null,
         },
-        stopped = map['stopped']! as bool;
+        stopped = map['stopped']! as bool,
+        alerts = {
+          for (final alert in Alert.values)
+            if ((map['alerts']! as List).contains(alert.name)) alert,
+        };
 
   final String id;
   final String url;
@@ -53,9 +77,11 @@ class WatchedGame {
 
   /// Whether checks have stopped because the game refused the API key.
   final bool stopped;
+
+  final Set<Alert> alerts;
 }
 
-/// Controls the attack alerts, which Android runs even while the app is
+/// Controls the alerts, which Android runs even while the app is
 /// closed. Keep in step with MainActivity.kt.
 class AttackAlerts {
   AttackAlerts({required ValueChanged<String> onOpen}) {
@@ -102,6 +128,10 @@ class AttackAlerts {
   /// key, or another code if it can't be reached.
   Future<void> turnOn(OpenGame game) =>
       _channel.invokeMethod('turnOn', {'id': game.id, 'url': game.url, 'key': game.key});
+
+  /// Changes which alerts a game has. Throws like [turnOn].
+  Future<void> choose(String id, Set<Alert> alerts) =>
+      _channel.invokeMethod('choose', {'id': id, 'alerts': [for (final alert in alerts) alert.name]});
 
   Future<void> turnOff(String id) => _channel.invokeMethod('turnOff', {'id': id});
 

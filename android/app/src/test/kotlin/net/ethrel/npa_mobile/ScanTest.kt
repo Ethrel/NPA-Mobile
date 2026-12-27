@@ -2,6 +2,7 @@ package net.ethrel.npa_mobile
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -102,6 +103,54 @@ class ScanTest {
         val seen = scan(7 to carrier(ENEMY, 1))
         val turned = scan(7 to carrier(ENEMY, 2))
         assertTrue(remember(remember(emptyMap(), seen, seen.attacks()), turned, turned.attacks()).isEmpty())
+    }
+
+    /** Production every 20 ticks, the next one [left] ticks away, halfway through a tick. */
+    private fun production(left: Int, extra: String = "") =
+        scan(extra = """"productionRate": 20, "productionCounter": ${20 - left}$extra""")
+
+    @Test
+    fun `knows when production is`() {
+        assertEquals(102, production(2).nextProduction)
+        assertEquals(120, production(20).nextProduction)
+        assertEquals(90 * 60_000L, production(2).millisUntilProduction)
+        assertNull(scan().nextProduction)
+        assertNull(production(2, """, "paused": true""").millisUntilProduction)
+        assertNull(production(2, """, "turnBased": 1""").millisUntilProduction)
+    }
+
+    @Test
+    fun `warns within an hour of production`() {
+        assertTrue(production(1).isProductionSoon)
+        assertFalse(production(2).isProductionSoon)
+        assertTrue(production(5, """, "tickRate": 10""").isProductionSoon)
+        assertFalse(production(1, """, "tickFragment": 1""").isProductionSoon)
+        assertFalse(production(1, """, "gameOver": true""").isProductionSoon)
+    }
+
+    @Test
+    fun `checks an hour before production if the ticks are too long`() {
+        val minute = 60_000L
+        val soon = setOf(Alert.PRODUCTION_SOON)
+        val long = production(1, """, "tickRate": 240""")
+        assertEquals(60 * minute, delayAfter(long, soon))
+        assertEquals(121 * minute + 30_000, delayAfter(long))
+        assertEquals(30 * minute, delayAfter(production(2), soon))
+        assertEquals(30 * minute + 90_000, delayAfter(production(3), soon))
+    }
+
+    @Test
+    fun `finds technologies that went up`() {
+        fun levels(weapons: Int) = scan(
+            extra = """"players": {"$ME": {"cash": 113, "researching": 5, "tech": {"0": {"level": 2}, "5": {"level": $weapons}}}}""",
+        )
+        val before = levels(3)
+        assertEquals(mapOf("0" to 2, "5" to 3), before.levels)
+        assertEquals("Weapons", before.researching)
+        assertEquals(113, before.cash)
+        assertEquals(listOf("Weapons" to 4), newLevels(before.levels, levels(4)))
+        assertTrue(newLevels(before.levels, before).isEmpty())
+        assertTrue(newLevels(emptyMap(), levels(4)).isEmpty())
     }
 
     @Test

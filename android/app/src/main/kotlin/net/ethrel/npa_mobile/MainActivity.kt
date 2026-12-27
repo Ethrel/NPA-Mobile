@@ -14,7 +14,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
-/** Shows the app, and lets it control the attack alerts. Keep in step with attack_alerts.dart. */
+/** Shows the app, and lets it control the alerts. Keep in step with attack_alerts.dart. */
 class MainActivity : FlutterActivity() {
     private val alerts by lazy { AttackAlerts(applicationContext) }
     private val background = Executors.newSingleThreadExecutor()
@@ -78,6 +78,10 @@ class MainActivity : FlutterActivity() {
             "turnOn" -> answer(result) {
                 describe(alerts.turnOn(call.argument("id")!!, call.argument("url")!!, call.argument("key")!!))
             }
+            "choose" -> answer(result) {
+                val chosen = call.argument<List<String>>("alerts")!!
+                alerts.choose(call.argument("id")!!, Alert.entries.filter { it.id in chosen }.toSet())
+            }
             "turnOff" -> answer(result) { alerts.turnOff(call.argument("id")!!) }
             "changeKey" -> answer(result) { alerts.changeKey(call.argument("id")!!, call.argument("key")!!) }
             else -> result.notImplemented()
@@ -99,6 +103,7 @@ class MainActivity : FlutterActivity() {
 
     private fun describe(game: WatchedGame) = mapOf(
         "id" to game.id, "url" to game.url, "name" to game.name, "lastCheck" to game.lastCheck, "stopped" to (game.nextCheck == null),
+        "alerts" to game.alerts.map { it.id },
     )
 
     /** Runs [work] off the main thread, because it uses files or the network. */

@@ -27,7 +27,7 @@ Future<void> showPolicyNotice(BuildContext context) => showDialog(
       builder: (context) => AlertDialog(
         title: const Text('The privacy policy has changed'),
         content: const Text('It now describes exactly what this app keeps on your phone and who receives data when you '
-            'play. It also covers attack alerts, which are new and stay off until you turn them on.'),
+            'play. It also covers game alerts, which are new and stay off until you turn them on.'),
         actions: [
           TextButton(onPressed: () => openPrivacyPolicy(context), child: const Text('Read the policy')),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),

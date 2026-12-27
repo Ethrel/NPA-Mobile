@@ -10,7 +10,7 @@ It applies to every version of the app. Where something only applies from a cert
 
 - **I don't receive your game account, your messages, your API keys or anything you do in the app.** The app has no ads and no tracking of its own, and I don't run a server for it.
 - The app opens the Neptune's Pride website and adds the Neptune's Pride Agent to it. Those are run by other people, who do receive data when you use them.
-- Attack alerts are off by default, and while they're off they save nothing. If you turn them on for a game, the app saves that game's API key on your phone and sends it only to Neptune's Pride. Turning alerts off deletes it from the alerts feature.
+- Alerts are off by default, and while they're off they save nothing. If you turn them on for a game, the app saves that game's API key on your phone and sends it only to Neptune's Pride. Turning alerts off deletes it from the alerts feature.
 
 ## What the app keeps on your phone
 
@@ -26,16 +26,19 @@ It applies to every version of the app. Where something only applies from a cert
 - Your Neptune's Pride sign-in.
 - The Agent's own data, such as its settings, API keys and copies of game scans.
 
-**Only while attack alerts are on:**
+**Only while alerts are on:**
 
 - The game's ID, name and web address.
 - Your API key for that game.
-- Which attacks you've already been told about.
+- Which alerts you chose.
 - When the game was last checked and will be checked next.
+- For attack alerts: which attacks you've already been told about.
+- For production alerts: when the next production is, and which one you've been warned about.
+- For research alerts: your technology levels.
 
-## Attack alerts
+## Alerts
 
-Attack alerts were added in version 1.2.0. Older versions don't have them. They're optional, and you turn them on separately for each game. They need an API key, which lets the app see the game as you do.
+Alerts were added in version 1.2.0. Older versions don't have them. They can tell you about attacks, production and research. They're optional, and you turn them on separately for each game and choose which ones you want. They need an API key, which lets the app see the game as you do.
 
 While they're on, the app checks the game in the background, even when it's closed. How often depends on the game:
 
@@ -43,11 +46,13 @@ While they're on, the app checks the game in the background, even when it's clos
 - **Turn-based games:** about every 30 minutes.
 - **Games that are paused or haven't started:** about once an hour.
 
+The app also checks when you turn alerts on or change them. If you choose the "Production soon" alert, games with long ticks get one extra check an hour before production.
+
 If a check fails, the app tries again after about 10 minutes. If you're offline, it can wait until you're connected again. Android may delay checks to save battery.
 
 Each time, the app sends the game's ID and your API key to Neptune's Pride (np.ironhelmet.com) over an encrypted connection. The alerts feature doesn't send them to me or anyone else.
 
-Notifications can show star names, other players' in-game names and ship counts. If your phone hides sensitive content on the lock screen, only the game's name and a short title show there.
+Notifications can show star names, other players' in-game names, ship counts, your credits and your technology levels. If your phone hides sensitive content on the lock screen, only the game's name and a short title show there.
 
 The Agent handles API keys separately. See "Neptune's Pride Agent" below.
 
@@ -71,7 +76,7 @@ I don't sell your data.
 
 ## Backups
 
-Android may include the app's settings and browser data in your own Google backup, if you have backups turned on. The data saved for attack alerts is left out.
+Android may include the app's settings and browser data in your own Google backup, if you have backups turned on. The data saved for alerts is left out.
 
 ## Security
 
@@ -79,7 +84,7 @@ The app connects to the game over HTTPS, and it only sends your alerts key to th
 
 ## Deleting your data
 
-- **Attack alerts:** turn alerts off for a game to delete what they saved for it. This also happens at the next check after a game ends. If a key stops working, checks stop, but the entry stays until you turn alerts off or make a new key.
+- **Alerts:** turn alerts off for a game to delete what they saved for it. This also happens at the next check after a game ends. If a key stops working, checks stop, but the entry stays until you turn alerts off or make a new key.
 - **Everything the app keeps on your phone:** clear the app's storage in Android's settings, or uninstall the app. You can manage backups in your Google account.
 - **Your Neptune's Pride account, or data held by the Agent:** see [Account and data deletion](https://ethrel.github.io/NPA-Mobile/Account%20Deletion.html).
 
@@ -97,7 +102,7 @@ If this policy changes, I'll post the new version on this page, update the date 
 
 | In effect | App versions released | What changed |
 | --- | --- | --- |
-| From {{date}} (this version) | 1.2.0 and later | Rewritten to describe what this app does. Added attack alerts, and named the other services that receive data. [Compare side by side with the 2023 policy]({{comparison}}). |
+| From {{date}} (this version) | 1.2.0 and later | Rewritten to describe what this app does. Added alerts, and named the other services that receive data. [Compare side by side with the 2023 policy]({{comparison}}). |
 | June 30, 2023 to {{date}} | Before 1.2.0 | [Read the 2023 policy](Privacy%20Policy%202023-06-30.html). It was a general template and didn't describe the app in detail. |
 
 You can also see [every change ever made to this page](https://github.com/Ethrel/NPA-Mobile/commits/gh-pages/Privacy%20Policy.md) on GitHub, word for word.

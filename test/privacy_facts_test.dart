@@ -13,7 +13,9 @@ const packages = {
 const androidPackages = {'androidx.core:core'};
 const hosts = {'np.ironhelmet.com', 'bitbucket.org', 'ethrel.github.io'};
 const settings = {'lastVisitedURI', 'npaInjectURI', 'labelsVisible', 'pinnedActions', 'policyVersion'};
-const alertFields = {'url', 'key', 'name', 'known', 'nextCheck', 'lastCheck'};
+const alertFields = {
+  'url', 'key', 'name', 'known', 'nextCheck', 'lastCheck', 'alerts', 'production', 'warnedFor', 'levels', //
+};
 
 const reason = 'Check the privacy policy (site/Privacy Policy.md), then update this list.';
 const kotlin = 'android/app/src/main/kotlin/net/ethrel/npa_mobile';
@@ -65,19 +67,22 @@ void main() {
     expect(policy, contains('Which version of this policy'));
   });
 
-  test('what attack alerts save', () {
+  test('what alerts save', () {
     expect(find(r'\.put\("(\w+)"', read('$kotlin/AlertStore.kt')), alertFields, reason: reason);
     expect(policy, contains("The game's ID, name and web address"));
     expect(policy, contains('Your API key for that game'));
-    expect(policy, contains('Which attacks you\'ve already been told about'));
+    expect(policy, contains('which attacks you\'ve already been told about'));
     expect(policy, contains('When the game was last checked and will be checked next'));
+    expect(policy, contains('Which alerts you chose'));
+    expect(policy, contains('when the next production is'));
+    expect(policy, contains('your technology levels'));
   });
 
   test('backups', () {
     // Android's own setting decides, except that alerts are always left out.
     expect(manifest, isNot(matches(RegExp('allowBackup|fullBackupContent|dataExtractionRules'))), reason: reason);
     expect(read('$kotlin/AlertStore.kt'), contains('File(context.noBackupFilesDir, "alerts.json")'), reason: reason);
-    expect(policy, contains('The data saved for attack alerts is left out.'));
+    expect(policy, contains('The data saved for alerts is left out.'));
   });
 
   test('how often alerts check', () {
@@ -87,6 +92,8 @@ void main() {
     expect(scan, contains('scan.isTurnBased -> 30 * MINUTE'), reason: reason);
     expect(policy, contains('**Turn-based games:** about every 30 minutes.'));
     expect(scan, contains('scan.millisUntil(1)'), reason: reason);
+    expect(scan, contains('warning - 60 * MINUTE'), reason: reason);
+    expect(policy, contains('one extra check an hour before production'));
     expect(policy, contains('**Most games:** about once each tick.'));
     expect(read('$kotlin/AttackAlerts.kt'), contains('RETRY = 10 * 60_000L'), reason: reason);
     expect(policy, contains('tries again after about 10 minutes'));

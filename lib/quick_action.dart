@@ -11,7 +11,7 @@ class QuickAction {
   /// reloading the game returns to the present.
   static const now = QuickAction('Time Machine: Now', null);
 
-  /// Opens the app's own attack alert settings.
+  /// Opens the app's own alert settings.
   static const attackAlerts = QuickAction('Attack Alerts', null);
 
   /// The actions the app does itself.

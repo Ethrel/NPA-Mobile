@@ -49,7 +49,8 @@ async function run(databases, page = {}) {
         location: { origin: "https://np.ironhelmet.com", pathname: "/game/9" },
         NpamGame: { postMessage: (message) => messages.push(JSON.parse(message)) },
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    // It always answers, but not at once, and a busy computer takes longer.
+    for (let i = 0; i < 200 && !messages.length; i++) await new Promise((resolve) => setTimeout(resolve, 10));
     return { messages, listeners };
 }
 

@@ -5,11 +5,11 @@ it under 500 characters, in plain text. Its number must match `version` in
 `pubspec.yaml`.
 
 ## 1.2.0
-- New attack alerts: get a notification when an enemy heads for one of your stars, even while the app is closed. Formal allies don't count.
-- They're off until you turn them on for a game: open the tray and tap Attack alerts. They need an API key, saved on your phone, and Unrestricted battery use.
+- New alerts: get a notification when an enemy heads for one of your stars, production is near or done, or research finishes, even while the app is closed.
+- They're off until you turn them on for a game: open the tray and tap Alerts. They need an API key, saved on your phone, and Unrestricted battery use.
 - Tap an alert to open that game.
 - Fixed the Agent's eye menu not closing, and Time Machine buttons sometimes having the wrong name.
-- Updated privacy policy. It's at the bottom of the tray.
+- Updated privacy policy.
 
 ## 1.1.0
 - New button bar: tap the rocket, then pull up the tray to browse or search all of the Agent's actions.

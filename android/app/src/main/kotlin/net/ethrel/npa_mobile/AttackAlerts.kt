@@ -32,17 +32,26 @@ import kotlin.concurrent.thread
 /** The game refused the key, such as after the player made a new one. */
 class BadKeyException(message: String) : IOException(message)
 
-/** Checks games for new attacks and notifies the player. Call it off the main thread. */
+/** Checks games for attacks and other news, and notifies the player. Call it off the main thread. */
 class AttackAlerts(private val context: Context) {
     private val store = AlertStore(context)
 
     /** Turns alerts on. Attacks already under way aren't announced: the player is looking at the game. */
     fun turnOn(id: String, url: String, key: String): WatchedGame {
         val scan = fetch(url, id, key)
-        val game = checked(WatchedGame(id, url, key, scan.name), scan, scan.attacks())
+        val game = checked(WatchedGame(id, url, key, scan.name), scan)
         store.update(id) { game }
         schedule()
         return game
+    }
+
+    /** Changes which [alerts] the game has. The new ones start from now. */
+    fun choose(id: String, alerts: Set<Alert>) = synchronized(checking) {
+        val game = store.games().firstOrNull { it.id == id } ?: return@synchronized
+        val scan = fetch(game.url, id, game.key)
+        announce(game, scan)
+        store.update(id) { if (it?.key == game.key) checked(it.copy(alerts = alerts), scan) else it }
+        schedule()
     }
 
     /** Turns alerts off and removes everything kept for the game, including alerts still showing. */
@@ -79,10 +88,9 @@ class AttackAlerts(private val context: Context) {
     private fun check(game: WatchedGame) {
         val change: (WatchedGame) -> WatchedGame? = try {
             val scan = fetch(game.url, game.id, game.key)
-            val attacks = scan.attacks()
             NotificationManagerCompat.from(context).cancel(keyTag(game.id), 0)
-            announce(game, scan, attacks.filter { it.id !in game.known })
-            ({ if (scan.isOver) null else checked(it, scan, attacks) })
+            announce(game, scan)
+            ({ if (scan.isOver) null else checked(it, scan) })
         } catch (error: BadKeyException) {
             Log.w(TAG, "Key refused for game ${game.id}: ${error.message}")
             warnAboutKey(game)
@@ -97,12 +105,17 @@ class AttackAlerts(private val context: Context) {
         store.update(game.id) { if (it?.key == game.key) change(it) else it }
     }
 
-    private fun checked(game: WatchedGame, scan: Scan, attacks: List<Attack>): WatchedGame {
+    /** What to remember after [scan], for the alerts the game has. */
+    private fun checked(game: WatchedGame, scan: Scan): WatchedGame {
         val now = System.currentTimeMillis()
+        fun has(alert: Alert) = alert in game.alerts
         return game.copy(
             name = scan.name.ifEmpty { game.name },
-            known = remember(game.known, scan, attacks),
-            nextCheck = delayAfter(scan)?.let { now + it },
+            known = if (has(Alert.ATTACKS)) remember(game.known, scan, scan.attacks()) else emptyMap(),
+            production = if (has(Alert.PRODUCTION)) scan.nextProduction else null,
+            warnedFor = if (!has(Alert.PRODUCTION_SOON)) null else if (scan.isProductionSoon) scan.nextProduction else game.warnedFor,
+            levels = if (has(Alert.RESEARCH)) scan.levels else emptyMap(),
+            nextCheck = delayAfter(scan, game.alerts)?.let { now + it },
             lastCheck = now,
         )
     }
@@ -147,7 +160,34 @@ class AttackAlerts(private val context: Context) {
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.coerceIn(now + wait, now + MAX_WAIT), intent)
     }
 
-    private fun announce(game: WatchedGame, scan: Scan, attacks: List<Attack>) {
+    /** Tells the player what's new since [game] was last checked. */
+    private fun announce(game: WatchedGame, scan: Scan) {
+        if (Alert.ATTACKS in game.alerts) announceAttacks(game, scan, scan.attacks().filter { it.id !in game.known })
+        if (Alert.RESEARCH in game.alerts) announceResearch(game, scan, newLevels(game.levels, scan))
+        announceProduction(game, scan)
+    }
+
+    private fun announceProduction(game: WatchedGame, scan: Scan) {
+        val credits = scan.cash?.let { "You have $$it to spend" }
+        // They share a tag, so the news replaces the warning.
+        val tag = "${game.id}@production"
+        if (game.production != null && scan.tick >= game.production) {
+            notify(tag, game, "Production is in", listOf(credits?.plus(".") ?: "Your new credits are ready."), "Production is in", Channel.PRODUCTION)
+        }
+        if (Alert.PRODUCTION_SOON in game.alerts && scan.isProductionSoon && game.warnedFor != scan.nextProduction) {
+            val title = "Production at ${clock(scan.millisUntilProduction!!)}"
+            notify(tag, game, title, listOf(credits?.plus(" before then.") ?: "Spend your credits before then."), "Production soon", Channel.PRODUCTION)
+        }
+    }
+
+    private fun announceResearch(game: WatchedGame, scan: Scan, levels: List<Pair<String, Int>>) {
+        if (levels.isEmpty()) return
+        val title = levels.joinToString { (name, level) -> "$name is now level $level" }
+        val next = scan.researching?.let { "Now researching $it." } ?: "Choose what to research next."
+        notify("${game.id}@research@${scan.tick}", game, title, listOf(next), "Research finished", Channel.RESEARCH)
+    }
+
+    private fun announceAttacks(game: WatchedGame, scan: Scan, attacks: List<Attack>) {
         if (attacks.isEmpty()) return
         val stars = attacks.map { it.starName }.distinct()
         val title = if (stars.size == 1) "Attack on ${stars[0]}" else "Attacks on ${stars.size} of your stars"
@@ -162,28 +202,33 @@ class AttackAlerts(private val context: Context) {
     private fun arrival(scan: Scan, attack: Attack): String {
         val ticks = if (attack.ticks == 1) "1 tick" else "${attack.ticks} ticks"
         if (scan.isTurnBased || !scan.isRunning) return "lands in $ticks"
-        val time = Date(System.currentTimeMillis() + scan.millisUntil(attack.ticks))
-        val format = DateFormat.getBestDateTimePattern(context.resources.configuration.locales[0], if (DateFormat.is24HourFormat(context)) "EEEHmm" else "EEEhmma")
-        return "lands ${DateFormat.format(format, time)} ($ticks)"
+        return "lands ${clock(scan.millisUntil(attack.ticks), day = "EEE")} ($ticks)"
+    }
+
+    /** The time of day in [millis] milliseconds. */
+    private fun clock(millis: Long, day: String = ""): CharSequence {
+        val hours = if (DateFormat.is24HourFormat(context)) "Hmm" else "hmma"
+        val format = DateFormat.getBestDateTimePattern(context.resources.configuration.locales[0], day + hours)
+        return DateFormat.format(format, Date(System.currentTimeMillis() + millis))
     }
 
     private fun warnAboutKey(game: WatchedGame) = notify(
-        keyTag(game.id), game, "Attack alerts have stopped",
+        keyTag(game.id), game, "Alerts have stopped",
         listOf("The API key for ${game.name} no longer works. Open the game and make a new one."),
-        "Attack alerts have stopped",
+        "Alerts have stopped",
     )
 
     private fun keyTag(id: String) = "$id!key"
 
     /** [publicTitle] is what a locked phone shows, if it's set to hide sensitive content. */
-    private fun notify(tag: String, game: WatchedGame, title: String, lines: List<String>, publicTitle: String) {
+    private fun notify(tag: String, game: WatchedGame, title: String, lines: List<String>, publicTitle: String, channel: Channel = Channel.ATTACKS) {
         if (!canNotify(context)) return
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
-            NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH).setName("Attack alerts").build(),
+            NotificationChannelCompat.Builder(channel.id, channel.importance).setName(channel.title).build(),
         )
         val open = Intent(context, MainActivity::class.java).putExtra(EXTRA_GAME, game.url)
-        fun builder(title: String) = NotificationCompat.Builder(context, CHANNEL)
+        fun builder(title: String) = NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(R.drawable.ic_attack)
             .setColor(0xFF5C61BA.toInt())
             .setContentTitle(title)
@@ -203,20 +248,23 @@ class AttackAlerts(private val context: Context) {
         )
     }
 
+    /** Android lists these in the app's notification settings, so each can be silenced there. */
+    private enum class Channel(val id: String, val title: String, val importance: Int) {
+        ATTACKS("attacks", "Attacks", NotificationManagerCompat.IMPORTANCE_HIGH),
+        PRODUCTION("production", "Production", NotificationManagerCompat.IMPORTANCE_DEFAULT),
+        RESEARCH("research", "Research", NotificationManagerCompat.IMPORTANCE_DEFAULT),
+    }
+
     companion object {
         const val EXTRA_GAME = "game"
         private const val TAG = "AttackAlerts"
-        private const val CHANNEL = "attacks"
         private val checking = Any()
         private const val TIMEOUT = 15_000
         private const val RETRY = 10 * 60_000L
         const val MAX_WAIT = 15 * 60_000L
 
         fun canNotify(context: Context): Boolean {
-            val manager = NotificationManagerCompat.from(context)
-            val channel = manager.getNotificationChannelCompat(CHANNEL)
-            return !needsPermission(context) && manager.areNotificationsEnabled() &&
-                channel?.importance != NotificationManagerCompat.IMPORTANCE_NONE
+            return !needsPermission(context) && NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
 
         /** Whether Android will still show its own question about notifications. */
