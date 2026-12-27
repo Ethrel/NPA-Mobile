@@ -12,7 +12,7 @@ it under 500 characters, in plain text. Its number must match `version` in
 
 ## 1.2.0
 - New alerts: get a notification when an enemy heads for one of your stars, production is near or done, or research finishes, even while the app is closed.
-- They're off until you turn them on for a game: open the tray and tap Alerts. They need an API key, saved on your phone, and Unrestricted battery use.
+- They're off until you turn them on for a game: open the tray and tap Alerts. They need an API key, saved on your phone, and work best with Unrestricted battery use.
 - Tap an alert to open that game.
 - Fixed the Agent's eye menu not closing, and Time Machine buttons sometimes having the wrong name.
 - Updated privacy policy.

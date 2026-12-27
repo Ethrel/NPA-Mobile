@@ -25,7 +25,7 @@ It applies to every version of the app. Where something only applies from a cert
 
 **Kept by the game's website and the Agent, as in any web browser:**
 
-- Your Neptune's Pride sign-in.
+- Cookies from the game's website, including the login cookie that keeps you signed in. The website may use cookies for other things too, as its [privacy policy](https://www.ironhelmet.com/privacy-policy) explains. The app doesn't add any cookies of its own.
 - The Agent's own data, such as its settings, API keys and copies of game scans.
 
 **Only while alerts are on:**
