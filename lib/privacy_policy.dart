@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 const _changes = {
   1: 'It describes exactly what this app keeps on your phone and who receives data when you play. It covers alerts about '
       'your games, which are new and stay off until you turn them on.',
-  2: "It covers message alerts, which are new. They use your Neptune's Pride sign-in to check for messages while the app "
-      'is closed. They stay off until you choose them, and the app asks you first.',
+  2: "It covers message alerts, which are new. They use your Neptune's Pride sign-in (login cookie) to check for messages "
+      'while the app is closed. They stay off until you choose them, and the app asks you first.',
 };
 
 final int policyVersion = _changes.keys.last;

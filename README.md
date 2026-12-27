@@ -12,7 +12,7 @@ This project does not and will not send your personal information to its develop
 
 Alerts are the one exception to "pass-through", and they're off until you turn them on for a game. The app then keeps that game's API key on your phone, and uses it to check the game in the background. Alerts send the key only to Neptune's Pride itself; the Agent handles keys separately, and sends them to its own server whether or not you use alerts. While alerts are off for every game, the app saves none of this, and turning them off deletes it.
 
-Message alerts are a separate choice, because they also use your sign-in to the game. The app asks before it turns them on, sends the sign-in only to Neptune's Pride, and doesn't save another copy of it or what your messages say.
+Message alerts are a separate choice, because they also use your sign-in to the game (login cookie). The app asks before it turns them on, sends the sign-in only to Neptune's Pride, and doesn't save another copy of it or what your messages say.
 
 As in any browser, the game's website and the Agent keep their own data in the app, such as your sign-in and the Agent's list of API keys.
 

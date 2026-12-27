@@ -12,7 +12,7 @@ It applies to every version of the app. Where something only applies from a cert
 - The app opens the Neptune's Pride website and adds the Neptune's Pride Agent to it. Those are run by other people, who do receive data when you use them.
 - Alerts are off by default, and while they're off they save nothing. If you turn them on for a game, the app saves that game's API key on your phone. Alerts send it only to Neptune's Pride, and turning alerts off deletes it from the alerts feature.
 - Separately, the Agent sends API keys to its own server, whether or not you use alerts. See [who receives data](#who-receives-data-when-you-use-the-app).
-- **Message alerts use your Neptune's Pride sign-in.** They're a separate choice, off by default, and the app asks you first. No other alerts use it.
+- **Message alerts use your Neptune's Pride sign-in (your login cookie).** They're a separate choice, off by default, and the app asks you first. No other alerts use it.
 
 ## What the app keeps on your phone
 
@@ -57,11 +57,11 @@ Each time, the app sends the game's ID and your API key to Neptune's Pride (np.i
 
 ### Message alerts and your sign-in
 
-Message alerts were added in version 1.3.0. Your API key can't see messages, so these alerts use your Neptune's Pride sign-in instead. That's the cookie the game's website keeps in the app so that you stay signed in. It's more powerful than an API key: a key can only look at a game, but a sign-in can do anything you can do in the game.
+Message alerts were added in version 1.3.0. Your API key can't see messages, so these alerts use your Neptune's Pride sign-in instead. That's the login cookie the game's website saves in the app's browser so that you stay signed in. It's more powerful than an API key: a key can only look at a game, but a sign-in can do anything you can do in the game.
 
 The app asks you before it turns message alerts on for a game. While they're on:
 
-- Each check also asks Neptune's Pride for the newest messages in that game, and sends your sign-in with the request, along with any other cookies the game's website has set. It isn't sent to me or anyone else.
+- Each check also asks Neptune's Pride for the newest messages in that game. The app makes this request itself, in the background and separately from the game page. It sends your login cookie, along with any other cookies the game's website has set for that address, just as a browser would. They aren't sent to me or anyone else.
 - The app reads your sign-in from its browser each time and doesn't make another copy of it. If Neptune's Pride renews it, the app's browser keeps the new one, as it does when you play.
 - The answer includes what the messages say. The app uses the sender's name and the subject for the notification, and saves only when the newest message arrived.
 - The app doesn't mark messages as read, send messages or do anything else with your sign-in.

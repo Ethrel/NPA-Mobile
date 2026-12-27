@@ -59,11 +59,15 @@ fun newMessages(messages: List<Message>, seen: String?): List<Message> =
 object SignIn {
     fun cookieFor(url: String): String = browser { it.getCookie(url) } ?: throw SignedOutException()
 
-    /** Keeps a sign-in the game renewed, as the browser would, so the player stays signed in. */
-    fun keep(url: String, cookies: List<String>) {
-        if (cookies.isEmpty()) return
+    /**
+     * Keeps [renewed] cookies, as the browser would, so the player stays signed in.
+     * Not if they changed since [sent]: the player may have signed out meanwhile.
+     */
+    fun keep(url: String, sent: String, renewed: List<String>) {
+        if (renewed.isEmpty()) return
         browser {
-            for (cookie in cookies) it.setCookie(url, cookie)
+            if (it.getCookie(url) != sent) return@browser
+            for (cookie in renewed) it.setCookie(url, cookie)
             it.flush()
         }
     }

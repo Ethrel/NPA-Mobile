@@ -178,7 +178,7 @@ class AttackAlerts(private val context: Context) {
             connection.doOutput = true
             connection.outputStream.use { it.write(form.toByteArray()) }
         }) { connection ->
-            SignIn.keep(url.toString(), connection.headerFields.filterKeys { it.equals("Set-Cookie", ignoreCase = true) }.values.flatten())
+            SignIn.keep(url.toString(), cookie, connection.headerFields.filterKeys { it.equals("Set-Cookie", ignoreCase = true) }.values.flatten())
             connection.inputStream.bufferedReader().use { it.readText() }
         }
         return readMessages(body)

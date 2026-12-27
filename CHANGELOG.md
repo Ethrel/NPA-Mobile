@@ -6,7 +6,7 @@ it under 500 characters, in plain text. Its number must match `version` in
 
 ## 1.3.0
 - New message alerts: get a notification when another player writes to you, even while the app is closed.
-- These use your sign-in to the game, because an API key can't see messages. They're off until you choose them, and the app asks you first. Your sign-in is only sent to Neptune's Pride.
+- These use your sign-in to the game (login cookie), because an API key can't see messages. They're off until you choose them, and the app asks you first. Your sign-in is only sent to Neptune's Pride.
 - To turn them on, open the tray, tap Alerts and choose Messages.
 - Updated privacy policy.
 

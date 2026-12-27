@@ -104,7 +104,8 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
           title: const Text('Let message alerts use your sign-in?'),
           content: const SingleChildScrollView(
             child: Text("An API key can't see messages. To check for new ones while it's closed, the app has to use your "
-                "Neptune's Pride sign-in, which it already keeps so that you stay signed in.\n\n"
+                "Neptune's Pride sign-in. That's the login cookie its browser already keeps so that you stay signed in. The "
+                'app sends it in its own request, separately from the game page.\n\n'
                 "A sign-in can do anything you can do in the game. Message alerts only use it to ask for your newest "
                 "messages, and send it only to Neptune's Pride. They don't copy it, mark messages as read or save what "
                 'they say. Notifications show who wrote and the subject.\n\n'

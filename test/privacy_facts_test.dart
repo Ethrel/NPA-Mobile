@@ -85,7 +85,7 @@ void main() {
     expect('CookieManager'.allMatches(code()), hasLength(3), reason: reason);
     expect('SignIn.cookieFor'.allMatches(code()), hasLength(1), reason: reason);
     expect(read('$kotlin/AttackAlerts.kt'), contains('instanceFollowRedirects = false'), reason: reason);
-    expect(policy, contains('Message alerts use your Neptune\'s Pride sign-in'));
+    expect(policy, contains('Message alerts use your Neptune\'s Pride sign-in (your login cookie)'));
   });
 
   test('backups', () {
