@@ -35,9 +35,10 @@ class Preferences {
   /// and hasn't been told about it. New players have nothing to compare it with.
   bool needsPolicyNotice(int version) {
     if (!_store.containsKey(_lastVisitedUrl)) policyVersion = version;
-    return (_store.getInt(_policyVersion) ?? 0) < version;
+    return policyVersion < version;
   }
 
-  /// The latest version of the privacy policy the player was told about.
+  /// The latest version of the privacy policy the player was told about. 0 if none.
+  int get policyVersion => _store.getInt(_policyVersion) ?? 0;
   set policyVersion(int version) => _store.setInt(_policyVersion, version);
 }

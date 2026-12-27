@@ -59,7 +59,7 @@ class _NPAMobileState extends State<NPAMobile> {
 
   Future<void> _showPolicyNotice() async {
     if (!mounted) return;
-    await showPolicyNotice(context);
+    await showPolicyNotice(context, since: widget.preferences.policyVersion);
     // Only once it's closed, in case the app is closed first.
     widget.preferences.policyVersion = policyVersion;
   }

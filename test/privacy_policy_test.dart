@@ -28,6 +28,27 @@ void main() {
     expect(preferences.needsPolicyNotice(2), isTrue);
   });
 
+  testWidgets('the notice covers every change since the last one', (tester) async {
+    Future<void> show(int since) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (context) =>
+                TextButton(onPressed: () => showPolicyNotice(context, since: since), child: const Text('Show'))),
+      ));
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+    }
+
+    final first = find.textContaining('exactly what this app keeps');
+    final messages = find.textContaining('message alerts');
+    await show(0);
+    expect([first.evaluate().length, messages.evaluate().length], [1, 1]);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await show(1);
+    expect([first.evaluate().length, messages.evaluate().length], [0, 1]);
+  });
+
   testWidgets('the notice links to the policy and closes', (tester) async {
     final opened = <Object?>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('npa_mobile/links'),
@@ -38,7 +59,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Builder(
-            builder: (context) => TextButton(onPressed: () => showPolicyNotice(context), child: const Text('Show'))),
+            builder: (context) => TextButton(onPressed: () => showPolicyNotice(context, since: 0), child: const Text('Show'))),
       ),
     ));
     await tester.tap(find.text('Show'));

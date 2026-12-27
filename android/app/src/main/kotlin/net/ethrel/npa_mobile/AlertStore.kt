@@ -29,6 +29,19 @@ data class WatchedGame(
     /** The time of the newest message the app has seen. */
     val messagesSeen: String? = null,
 ) {
+    /** Has only the alerts that are in [chosen], and forgets what the others saved. */
+    fun keeping(chosen: Set<Alert>): WatchedGame {
+        val kept = alerts intersect chosen
+        return copy(
+            alerts = kept,
+            known = if (Alert.ATTACKS in kept) known else emptyMap(),
+            warnedFor = warnedFor.takeIf { Alert.PRODUCTION_SOON in kept },
+            production = production.takeIf { Alert.PRODUCTION in kept },
+            levels = if (Alert.RESEARCH in kept) levels else emptyMap(),
+            messagesSeen = messagesSeen.takeIf { Alert.MESSAGES in kept },
+        )
+    }
+
     fun toJson(): JSONObject = JSONObject()
         .put("url", url).put("key", key).put("name", name)
         .put("known", JSONObject(known)).put("nextCheck", nextCheck).put("lastCheck", lastCheck)

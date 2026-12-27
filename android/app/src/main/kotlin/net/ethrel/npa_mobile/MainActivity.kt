@@ -13,6 +13,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 /** Shows the app, and lets it control the alerts. Keep in step with attack_alerts.dart. */
 class MainActivity : FlutterActivity() {
@@ -29,8 +30,15 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null) openedGame = intent.getStringExtra(AttackAlerts.EXTRA_GAME)
         super.onCreate(savedInstanceState)
         // Catches up if Android held a check back, and restarts the alarm if it
-        // was dropped, such as after a force stop.
-        background.execute { alerts.checkDue() }
+        // was dropped, such as after a force stop. Not on [background], where a
+        // slow connection would hold up the player's own changes.
+        thread {
+            try {
+                alerts.checkDue()
+            } catch (error: Exception) {
+                Log.e("AttackAlerts", "Check failed", error)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

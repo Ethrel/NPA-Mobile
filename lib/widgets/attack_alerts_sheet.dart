@@ -107,7 +107,7 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
                 "Neptune's Pride sign-in, which it already keeps so that you stay signed in.\n\n"
                 "A sign-in can do anything you can do in the game. Message alerts only use it to ask for your newest "
                 "messages, and send it only to Neptune's Pride. They don't copy it, mark messages as read or save what "
-                'they say.\n\n'
+                'they say. Notifications show who wrote and the subject.\n\n'
                 'You can turn this off at any time. The other alerts never use your sign-in.'),
           ),
           actions: [
@@ -188,8 +188,8 @@ class _AttackAlertsSheetState extends State<AttackAlertsSheet> {
             _text('Alerts', size: 20, color: Colors.white, header: true),
             _text('Get a notification when something happens in your game, even while the app is closed.'),
             _text("While alerts are on, the app saves the game's API key on this phone and uses it to check the game in the "
-                "background. Alerts send it only to Neptune's Pride. The Agent handles keys separately. While alerts are "
-                "off, they save nothing."),
+                "background. Alerts send it only to Neptune's Pride. While alerts are off, they save nothing."),
+            _text("Separately, the Agent sends API keys to its own server, whether or not you use alerts."),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(

@@ -20,7 +20,6 @@ import android.util.Log
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -47,7 +46,13 @@ class AttackAlerts(private val context: Context) {
     }
 
     /** Changes which [alerts] the game has. The new ones start from now. */
-    fun choose(id: String, alerts: Set<Alert>) = synchronized(checking) {
+    fun choose(id: String, alerts: Set<Alert>) {
+        // First and by itself, because turning one off has to work without a connection.
+        store.update(id) { it?.keeping(alerts) }
+        if (store.games().any { it.id == id && it.alerts != alerts }) add(id, alerts)
+    }
+
+    private fun add(id: String, alerts: Set<Alert>) = synchronized(checking) {
         val game = store.games().firstOrNull { it.id == id } ?: return@synchronized
         val scan = fetch(game.url, id, game.key)
         val messages = if (Alert.MESSAGES in alerts) fetchMessages(game) else null
@@ -97,10 +102,9 @@ class AttackAlerts(private val context: Context) {
             } catch (_: SignedOutException) {
                 signedOut = true
                 null
-            } catch (error: Exception) {
+            } catch (error: IOException) {
                 // The other alerts don't depend on it, and the next check looks again.
-                if (error !is IOException && error !is JSONException) throw error
-                Log.w(TAG, "Couldn't read messages for game ${game.id}", error)
+                Log.w(TAG, "Couldn't read messages for game ${game.id}: ${error.javaClass.simpleName}")
                 null
             }
             announce(game, scan, messages)
@@ -177,7 +181,7 @@ class AttackAlerts(private val context: Context) {
             SignIn.keep(url.toString(), connection.headerFields.filterKeys { it.equals("Set-Cookie", ignoreCase = true) }.values.flatten())
             connection.inputStream.bufferedReader().use { it.readText() }
         }
-        return readMessages(JSONTokener(body).nextValue() as? JSONArray ?: throw IOException("Unexpected answer"))
+        return readMessages(body)
     }
 
     /** Never follows a redirect, so keys and sign-ins can't be passed on to another site. */

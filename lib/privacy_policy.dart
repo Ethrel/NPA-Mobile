@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Raise it when a change to the policy affects what happens to players' data,
-/// to tell them about it once after they update.
-const int policyVersion = 2;
+/// What changed in each version of the policy that affects what happens to
+/// players' data. Add one to tell players about it once after they update.
+const _changes = {
+  1: 'It describes exactly what this app keeps on your phone and who receives data when you play. It covers alerts about '
+      'your games, which are new and stay off until you turn them on.',
+  2: "It covers message alerts, which are new. They use your Neptune's Pride sign-in to check for messages while the app "
+      'is closed. They stay off until you choose them, and the app asks you first.',
+};
+
+final int policyVersion = _changes.keys.last;
 
 const String policyUrl = 'https://ethrel.github.io/NPA-Mobile/Privacy%20Policy.html';
 
@@ -21,13 +28,15 @@ Future<void> openPrivacyPolicy(BuildContext context) async {
   }
 }
 
-/// Tells players that the policy changed. Only informs: there's nothing to accept.
-Future<void> showPolicyNotice(BuildContext context) => showDialog(
+/// Tells players how the policy changed after version [since]. Only informs:
+/// there's nothing to accept.
+Future<void> showPolicyNotice(BuildContext context, {required int since}) => showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('The privacy policy has changed'),
-        content: const Text("It now covers message alerts, which are new. They use your Neptune's Pride sign-in to check "
-            'for messages while the app is closed. They stay off until you choose them, and the app asks you first.'),
+        content: SingleChildScrollView(
+          child: Text([for (final MapEntry(:key, :value) in _changes.entries) if (key > since) value].join('\n\n')),
+        ),
         actions: [
           TextButton(onPressed: () => openPrivacyPolicy(context), child: const Text('Read the policy')),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),

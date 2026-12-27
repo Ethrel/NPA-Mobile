@@ -2,7 +2,9 @@ package net.ethrel.npa_mobile
 
 import android.webkit.CookieManager
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.IOException
 
 /** The game doesn't know who's asking: the player signed out, or their sign-in ended. */
@@ -19,11 +21,19 @@ data class Message(
     val time: String,
 )
 
-/** Reads the game's answer, such as ["message:new_messages", {"messages": [...]}]. */
-fun readMessages(answer: JSONArray): List<Message> {
-    val report = answer.opt(1)
+/**
+ * Reads the game's answer, such as ["message:new_messages", {"messages": [...]}].
+ * Errors get logged, so they never include any of it: it has the player's messages.
+ */
+fun readMessages(answer: String): List<Message> = try {
+    readReport((JSONTokener(answer).nextValue() as? JSONArray)?.opt(1))
+} catch (_: JSONException) {
+    throw IOException("Unexpected answer about messages")
+}
+
+private fun readReport(report: Any?): List<Message> {
     if (report == "login_required") throw SignedOutException()
-    val messages = (report as? JSONObject)?.getJSONArray("messages") ?: throw IOException(answer.toString().take(100))
+    val messages = (report as? JSONObject)?.getJSONArray("messages") ?: throw IOException("No messages in the answer")
     return List(messages.length()) {
         val message = messages.getJSONObject(it)
         val payload = message.getJSONObject("payload")
