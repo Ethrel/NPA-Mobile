@@ -8,7 +8,7 @@ it under 500 characters, in plain text. Its number must match `version` in
 - New attack alerts: get a notification when an enemy carrier heads for one of your stars, even while the app is closed. Formal allies don't count.
 - They're off until you turn them on for a game: open the tray and tap Attack alerts. They need an API key, which the app saves on your phone.
 - Tap an alert to open that game.
-- Fixed Time Machine buttons sometimes having the wrong name.
+- Fixed the Agent's eye menu not closing, and Time Machine buttons sometimes having the wrong name.
 - Updated privacy policy. Find it at the bottom of the tray.
 
 ## 1.1.0

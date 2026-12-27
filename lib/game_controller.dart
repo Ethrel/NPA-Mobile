@@ -25,6 +25,10 @@ bool isGamePage(String url) => isGameSite(url) && Uri.parse(url).path.contains('
 /// premium or credits. Google Play doesn't allow those inside the app.
 bool isShopPage(String url) => const {'buy_premium', 'buy_credits'}.contains(Uri.tryParse(url)?.fragment);
 
+/// Fixes for the Agent's own styles. The "Hotkey" heading of its menu covers the
+/// buttons that close the menu, so let taps through.
+const String agentFixesCss = '.side_menu > .txt_right { pointer-events: none; }';
+
 /// Script that adds [css] to the current page.
 String cssInjectionScript(String css) => '''
 (function () {
@@ -235,7 +239,7 @@ class GameController {
 ''');
     if (claimed != 1) return;
 
-    await webView.runJavaScript(cssInjectionScript(assets.css));
+    await webView.runJavaScript(cssInjectionScript('${assets.css}\n$agentFixesCss'));
     await webView.runJavaScript(assets.js);
     await webView.runJavaScript(await rootBundle.loadString('assets/scripts/npam_inject.js'));
     if (await needsKey?.call(await webView.currentUrl() ?? '') ?? false) {
