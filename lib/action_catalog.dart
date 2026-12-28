@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'action_info.dart';
+import 'attack_alerts.dart';
 import 'preferences.dart';
 import 'quick_action.dart';
 
@@ -18,7 +19,7 @@ class ActionCatalog extends ChangeNotifier {
 
   final Preferences _preferences;
   List<QuickAction> _pinned;
-  List<QuickAction> _available = _sort([...QuickAction.defaults]);
+  List<QuickAction> _available = _sort([...QuickAction.defaults, if (AttackAlerts.isSupported) QuickAction.attackAlerts]);
 
   /// The actions on the bar, in order.
   List<QuickAction> get pinned => List.unmodifiable(_pinned);
@@ -46,6 +47,7 @@ class ActionCatalog extends ChangeNotifier {
     _available = [
       QuickAction.refresh,
       QuickAction.now,
+      if (AttackAlerts.isSupported) QuickAction.attackAlerts,
       for (final action in found)
         if (!_hidden.contains(action.label)) action,
     ];

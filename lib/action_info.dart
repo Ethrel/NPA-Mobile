@@ -142,6 +142,7 @@ class ActionInfo {
 
     // Agent
     'Refresh': ActionInfo(ActionGroup.agent, Icons.refresh),
+    'Attack Alerts': ActionInfo(ActionGroup.agent, Icons.notifications_active, name: 'Alerts'),
     'Open NPA UI': ActionInfo(ActionGroup.agent, Icons.article, name: 'Last report'),
     'Open Options': ActionInfo(ActionGroup.agent, Icons.settings, name: 'Options'),
     'NPA Menu': ActionInfo(ActionGroup.agent, Icons.menu, name: 'Agent menu'),

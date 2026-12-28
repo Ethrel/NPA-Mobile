@@ -4,6 +4,13 @@ What's new for players. The newest entry is also shown on Google Play, so keep
 it under 500 characters, in plain text. Its number must match `version` in
 `pubspec.yaml`.
 
+## 1.2.0
+- New alerts: get a notification when an enemy heads for one of your stars, production is near or done, or research finishes, even while the app is closed.
+- They're off until you turn them on for a game: open the tray and tap Alerts. They need an API key, saved on your phone, and work best with Unrestricted battery use.
+- Tap an alert to open that game.
+- Fixed the Agent's eye menu not closing, and Time Machine buttons sometimes having the wrong name.
+- Updated privacy policy.
+
 ## 1.1.0
 - New button bar: tap the rocket, then pull up the tray to browse or search all of the Agent's actions.
 - Tap Edit, or hold and drag, to choose up to 6 buttons.

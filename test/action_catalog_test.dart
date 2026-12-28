@@ -36,7 +36,7 @@ void main() {
       QuickAction('Time Machine: Back', 'ctrl+,'),
     ]));
     expect(actions.isLoaded, isTrue);
-    expect(labels(actions.available), ['Time Machine: Back', 'Time Machine: Now', 'Stars', 'Trading', 'Refresh', 'Brand new']);
+    expect(labels(actions.available), ['Time Machine: Back', 'Time Machine: Now', 'Stars', 'Trading', 'Refresh', 'Attack Alerts', 'Brand new']);
   });
 
   test('saves changes for the next launch', () async {

@@ -74,9 +74,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Only once the checks and the build have both passed.
-  release:
+  # Before the app, because Google may read the policy when it reviews the update.
+  policy:
     needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # To update the gh-pages branch.
+      pages: write # To rebuild the website.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: website
+
+      - name: Publish the privacy policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -C website config user.name 'github-actions[bot]'
+          git -C website config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node tool/publish_policy.mjs website
+          git -C website push origin HEAD:gh-pages
+          # GitHub doesn't always rebuild the website for a push from a workflow.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "The next step waits for it anyway."
+
+      - name: Wait until it's live
+        run: |
+          date=$(sed -n 's/^\*In effect from: \(.*\)\. \[.*/\1/p' 'website/Privacy Policy.md')
+          test -n "$date"
+          for _ in $(seq 60); do
+            if curl -fsS 'https://ethrel.github.io/NPA-Mobile/Privacy%20Policy.html' | grep -qF "In effect from: $date"; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::The privacy policy isn't on the website yet, so the app wasn't published."
+          exit 1
+
+  # Only once the checks and the build have both passed, and the policy is live.
+  release:
+    needs: [check, build, policy]
     runs-on: ubuntu-latest
     permissions:
       contents: write # To draft the GitHub release.
