@@ -131,16 +131,17 @@ jobs:
           name: Release notes
           path: notes
 
-      - name: Publish to Google Play
+      # A draft, because Google sends finished releases for review straight away.
+      # Someone checks it in Play Console and sends it for review from there.
+      - name: Upload a draft to Google Play
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: net.ethrel.npa_mobile
           releaseFiles: bundle/app-release.aab
           whatsNewDirectory: notes/play
-          changesNotSentForReview: true
           tracks: production
-          status: completed
+          status: draft
           inAppUpdatePriority: 5
 
       # A draft, to publish by hand once Google Play has approved the update.
