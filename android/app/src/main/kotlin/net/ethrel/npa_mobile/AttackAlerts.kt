@@ -300,7 +300,7 @@ class AttackAlerts(private val context: Context) {
         if (!canNotify(context)) return
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
-            NotificationChannelCompat.Builder(channel.id, channel.importance).setName(channel.title).build(),
+            NotificationChannelCompat.Builder(channel.id, channel.importance).setName(channel.title).setVibrationEnabled(true).build(),
         )
         val open = Intent(context, MainActivity::class.java).putExtra(EXTRA_GAME, game.url)
         fun builder(title: String) = NotificationCompat.Builder(context, channel.id)
@@ -310,6 +310,8 @@ class AttackAlerts(private val context: Context) {
             .setSubText(game.name)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            // Android 7 has no channels, and is silent without this.
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
         manager.notify(
             tag, 0,
             builder(title)
