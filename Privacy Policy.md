@@ -103,11 +103,12 @@ If this policy changes, I'll post the new version on this page, update the date 
 
 | In effect | App versions released | What changed |
 | --- | --- | --- |
-| From December 28, 2026 (this version) | 1.2.0 and later | Rewritten to describe what this app does. Added alerts, and named the other services that receive data. [Compare side by side with the 2023 policy](https://github.com/Ethrel/NPA-Mobile/commit/5652f63604d5fde81775a20e4fea9e748b66fa55?diff=split). |
+| From December 28, 2026 (this version) | 1.2.0 and later | Added a support email address. Nothing about your data changed. [Compare side by side with the version before](https://github.com/Ethrel/NPA-Mobile/commits/gh-pages/Privacy%20Policy.md). |
+| December 28, 2026 (first version) | 1.2.0 and later | [Read the first 1.2.0 policy](Privacy%20Policy%202026-12-28.html). Rewritten to describe what this app does. Added alerts, and named the other services that receive data. [Compare side by side with the 2023 policy](https://github.com/Ethrel/NPA-Mobile/commit/5652f63604d5fde81775a20e4fea9e748b66fa55?diff=split). |
 | June 30, 2023 to December 28, 2026 | Before 1.2.0 | [Read the 2023 policy](Privacy%20Policy%202023-06-30.html). It was a general template and didn't describe the app in detail. |
 
 You can also see [every change ever made to this page](https://github.com/Ethrel/NPA-Mobile/commits/gh-pages/Privacy%20Policy.md) on GitHub, word for word.
 
 ## Contact
 
-Ask a question on [GitHub](https://github.com/Ethrel/NPA-Mobile/issues), where posts are public, or use the support email on the app's Google Play page. Please don't include API keys or passwords.
+Email [ethrel1024@gmail.com](mailto:ethrel1024@gmail.com), or ask a question on [GitHub](https://github.com/Ethrel/NPA-Mobile/issues), where posts are public. Please don't include API keys or passwords.
