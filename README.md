@@ -47,7 +47,7 @@ cd android; ./gradlew :app:testDebugUnitTest
 - `tool/`: scripts for the changelog, privacy policy and releases.
 - `site/`: the privacy policy. Releases copy it to the website and fill in its date and link.
 
-`master` is the release candidate. Pushing to `production` builds the app, uploads it to Google Play, and drafts a GitHub release with the APK that Google signed. Changes that players would notice go in `CHANGELOG.md`.
+`master` is the release candidate. Pushing to `production` builds the app, uploads it to Google Play as a draft to send for review in Play Console, and drafts a GitHub release with the APK that Google signed. Changes that players would notice go in `CHANGELOG.md`.
 
 # Credits
 The swords and explosion icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
