@@ -20,7 +20,7 @@ function website(t) {
   return { root, git, read: (name) => readFileSync(join(root, name), 'utf8') };
 }
 
-test('publishes the policy with a comparison to the old one', (t) => {
+test('publishes the policy with a comparison to the one before', (t) => {
   const { root, git, read } = website(t);
   assert.equal(publish('site', root, 'January 2, 2027'), true);
 
@@ -29,9 +29,10 @@ test('publishes the policy with a comparison to the old one', (t) => {
   assert.doesNotMatch(policy, /\{\{/);
   const [, commit] = policy.match(/commit\/([0-9a-f]{40})\?diff=split/);
   const change = git('show', commit, '--', 'Privacy Policy.md');
-  assert.match(change, /^-Last updated: June 30, 2023/m);
-  assert.match(change, /^\+## The short version/m);
+  assert.match(change, /^-\*In effect from: December 28, 2026\./m);
+  assert.match(change, /^\+\*In effect from: January 2, 2027\./m);
   assert.match(read('Privacy Policy 2023-06-30.md'), /has been replaced[\s\S]*Last updated: June 30, 2023/);
+  assert.match(read('Privacy Policy 2026-12-28.md'), /has been replaced[\s\S]*In effect from: December 28, 2026/);
   assert.equal(read('Account Deletion.md'), 'Keep me');
   assert.equal(git('status', '--porcelain'), '');
 });
