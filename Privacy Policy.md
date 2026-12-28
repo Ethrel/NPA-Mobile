@@ -103,7 +103,7 @@ If this policy changes, I'll post the new version on this page, update the date 
 
 | In effect | App versions released | What changed |
 | --- | --- | --- |
-| From December 28, 2026 (this version) | 1.2.0 and later | Added a support email address. Nothing about your data changed. [Compare side by side with the version before](https://github.com/Ethrel/NPA-Mobile/commits/gh-pages/Privacy%20Policy.md). |
+| From December 28, 2026 (this version) | 1.2.0 and later | Added a support email address. Nothing about your data changed. [Compare side by side with the version before](https://github.com/Ethrel/NPA-Mobile/commit/5b668d12e6ac9e74f70c28075e52f75104add237?diff=split). |
 | December 28, 2026 (first version) | 1.2.0 and later | [Read the first 1.2.0 policy](Privacy%20Policy%202026-12-28.html). Rewritten to describe what this app does. Added alerts, and named the other services that receive data. [Compare side by side with the 2023 policy](https://github.com/Ethrel/NPA-Mobile/commit/5652f63604d5fde81775a20e4fea9e748b66fa55?diff=split). |
 | June 30, 2023 to December 28, 2026 | Before 1.2.0 | [Read the 2023 policy](Privacy%20Policy%202023-06-30.html). It was a general template and didn't describe the app in detail. |
 
