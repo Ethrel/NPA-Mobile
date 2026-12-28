@@ -1,5 +1,12 @@
 # Neptune's Pride Agent Mobile
-[Neptune's Pride Agent Mobile](https://play.google.com/store/apps/details?id=net.ethrel.npa_mobile)
+
+> [!IMPORTANT]
+> ## Temporarily off Google Play
+> The app is unpublished on Google Play for now. In the EU and UK, Google can show a solo developer's home address on the app's store page, and the app is staying off the store until that's worked out.
+>
+> **Already have the app?** It keeps working. You don't need to do anything.
+>
+> **New here?** Download the APK from the [latest release](https://github.com/Ethrel/NPA-Mobile/releases/latest).
 
 A mobile app that simply loads [Neptune's Pride (NP)](https://np.ironhelmet.com) in a webview and force-injects the client code from [Neptune's Pride Agent (NPA)](https://github.com/anicolao/npa) ([Stable Extension](https://chrome.google.com/webstore/detail/neptunes-pride-agent/gpcdekpemhpdcacfnafnflnlakelfefh) | [Alpha Extension](https://chrome.google.com/webstore/detail/neptunes-pride-agent-%CE%AC%CE%BB%CF%86%CE%B1/ndfajnjbmlanogpddbbjbbcoahhomaba)). Note that the injected code is the latest code that exists on the github, and as such, most closely resembles the alpha edition extension.
 
@@ -49,7 +56,7 @@ cd android; ./gradlew :app:testDebugUnitTest
 - `tool/`: scripts for the changelog, privacy policy and releases.
 - `site/`: the privacy policy. Releases copy it to the website and fill in its date and link.
 
-`master` is the release candidate. Pushing to `production` builds the app, uploads it to Google Play, and drafts a GitHub release with the APK that Google signed. Changes that players would notice go in `CHANGELOG.md`.
+`master` is the release candidate. Pushing to `production` builds the app, uploads it to Google Play as a draft to send for review in Play Console, and drafts a GitHub release with the APK that Google signed. Changes that players would notice go in `CHANGELOG.md`.
 
 # Credits
 The swords and explosion icons are from Google's [Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
